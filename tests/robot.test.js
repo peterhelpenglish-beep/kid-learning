@@ -4,20 +4,20 @@ import { renderRobot } from '../src/robot.js';
 
 const ARMORS = ['training', 'gold', 'night', 'space', 'knight', 'badge'];
 
-test('each explorer outfit renders a friendly dinosaur svg', () => {
+test('each explorer outfit renders the supplied Dino character with a stable outfit id', () => {
   ARMORS.forEach((armor) => {
-    const svg = renderRobot(armor);
-    assert.ok(svg.startsWith('<svg'));
-    assert.ok(svg.includes(`data-armor="${armor}"`));
-    assert.ok(svg.includes('friendly explorer'));
-    assert.ok(svg.includes('#356B4D'));
+    const markup = renderRobot(armor);
+    assert.ok(markup.startsWith('<div class="dino-avatar"'));
+    assert.ok(markup.includes(`data-armor="${armor}"`));
+    assert.ok(markup.includes('friendly explorer'));
+    assert.ok(markup.includes('data-pose="idle"'));
   });
 });
 
 test('unknown outfit falls back to training', () => {
-  const svg = renderRobot('nope');
-  assert.ok(svg.includes('data-armor="training"'));
-  assert.ok(!svg.includes('nope'));
+  const markup = renderRobot('nope');
+  assert.ok(markup.includes('data-armor="training"'));
+  assert.ok(!markup.includes('nope'));
 });
 
 test('character is original and contains no copyrighted character references', () => {
@@ -26,7 +26,14 @@ test('character is original and contains no copyrighted character references', (
   });
 });
 
-test('outfits are visually distinct', () => {
+test('character supports the four animation states used by the game UI', () => {
+  ['idle', 'walk', 'jump', 'roar'].forEach((pose) => {
+    assert.ok(renderRobot('training', pose).includes(`data-pose="${pose}"`));
+  });
+  assert.ok(renderRobot('training', 'unknown').includes('data-pose="idle"'));
+});
+
+test('outfits remain visually addressable as distinct data attributes', () => {
   const set = new Set(ARMORS.map((a) => renderRobot(a)));
   assert.equal(set.size, ARMORS.length);
 });
