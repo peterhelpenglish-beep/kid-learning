@@ -1,0 +1,156 @@
+import { test, beforeEach, afterEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { GAMES, planSession } from '../src/session.js';
+import { loadState, saveState } from '../src/state.js';
+import { makePath } from '../src/games/trace-shapes.js';
+import { installFakeDom, findAll, makeContainer } from './helpers/fake-dom.js';
+
+const NOW = new Date(2026, 11, 30, 10, 0);
+const DATE = '2026-12-30';
+const PATTERNS = ['🍃🌼🍃🌼🍃🌼', '🔴🔵🔵🔴🔵🔵', '⭐⭐🌙⭐⭐🌙', '🍎🍌🍇🍎🍌🍇', '🦕🦖🦕🦖🦕🦖', '🐚🪨🌊🐚🪨🌊'].map((p) => [...p]);
+const WORDS = { '🍎': 'APPLE', '⚽': 'BALL', '🐟': 'FISH', '🌙': 'MOON', '⭐': 'STAR', '🌳': 'TREE', '🍰': 'CAKE', '🐦': 'BIRD' };
+const INITIAL = { '🍎': 'A', '⚽': 'B', '🐱': 'C', '🐶': 'D', '🥚': 'E', '🐟': 'F', '🦒': 'G', '🎩': 'H' };
+
+let restore;
+beforeEach(() => {
+  restore = installFakeDom();
+  mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+});
+afterEach(() => {
+  mock.timers.reset();
+  restore();
+});
+
+const one = (root, cls) => findAll(root, cls)[0];
+const tap = (node, type = 'click') => { node.fire(type); mock.timers.tick(400); };
+
+// Plays one correct round of whichever game each solver is for.
+const solve = {
+  countpop: ['countpop', (c) => {
+    const target = Number(/\d+/.exec(one(c, 'cp-prompt').textContent)[0]);
+    findAll(c, 'bubble').slice(0, target).forEach((b) => tap(b, 'pointerdown'));
+  }],
+  feedx: ['feedx', (c) => {
+    const answer = one(c, 'fx-sum').textContent.split('+').reduce((t, x) => t + Number(x), 0);
+    const token = findAll(c, 'token').find((t) => Number(t.dataset.value) === answer);
+    token.fire('pointerdown');
+    tap(token, 'pointerup');
+  }],
+  memory: ['memory-game', (c) => {
+    const cards = findAll(c, 'memory-card');
+    cards.filter((a, i) => cards.findIndex((b) => b.dataset.pair === a.dataset.pair) === i)
+      .forEach((a) => cards.filter((b) => b.dataset.pair === a.dataset.pair).forEach((b) => tap(b)));
+  }],
+  shapes: ['shape-game', (c) => {
+    const target = /the (\w+)s!/.exec(one(c, 'cp-prompt').textContent)[1];
+    findAll(c, 'shape-piece').filter((b) => b.attrs['aria-label'] === target).forEach((b) => tap(b));
+  }],
+  colours: ['colour-game', (c) => {
+    const target = /the (\w+) things/.exec(one(c, 'cp-prompt').textContent)[1];
+    findAll(c, 'colour-piece').filter((b) => b.attrs['aria-label'] === target).forEach((b) => tap(b));
+  }],
+  letters: ['letter-game', (c) => {
+    const target = one(c, 'letter-big').textContent;
+    tap(findAll(c, 'letter-tile').find((b) => b.textContent === target));
+  }],
+  firstSounds: ['sound-game', (c) => {
+    const target = INITIAL[one(c, 'sound-object').textContent];
+    tap(findAll(c, 'letter-tile').find((b) => b.textContent === target));
+  }],
+  patterns: ['pattern-game', (c) => {
+    const shown = findAll(c, 'pattern-token').map((t) => t.textContent).slice(0, -1);
+    const next = PATTERNS.find((p) => shown.every((s, i) => s === p[i]))[shown.length];
+    tap(findAll(c, 'pattern-choice').find((b) => b.textContent === next));
+  }],
+  wordBuilder: ['word-game', (c) => {
+    [...WORDS[one(c, 'word-picture').textContent]].forEach((letter) => (
+      tap(findAll(c, 'word-tile').find((b) => !b.disabled && b.textContent === letter))));
+    one(c, 'word-check').onclick();
+  }],
+  traceShapes: ['trace-game', (c) => {
+    const shape = /dotted (\w+)!/.exec(one(c, 'cp-prompt').textContent)[1];
+    const canvas = one(c, 'trace-canvas');
+    const at = ([x, y]) => ({ clientX: x, clientY: y });
+    const path = makePath(shape, 36);
+    canvas.fire('pointerdown', at(path[0]));
+    path.forEach((p) => canvas.fire('pointermove', at(p)));
+  }],
+};
+
+const flush = () => new Promise((r) => { setImmediate(r); });
+const onScreen = (c) => Object.keys(solve).find((id) => one(c, solve[id][0]));
+
+function playThrough(container, id) {
+  for (let round = 0; round < 6; round += 1) {
+    solve[id][1](container);
+    mock.timers.tick(1600);
+  }
+}
+
+function memoryStorage() {
+  const m = new Map();
+  return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)) };
+}
+
+test('the solvers cover every registered game', () => {
+  assert.deepEqual(Object.keys(solve).sort(), Object.keys(GAMES).sort());
+});
+
+Object.keys(GAMES).forEach((id, n) => {
+  test(`${id}: enter, complete, exit and resume keep the learner data`, async () => {
+    const container = makeContainer();
+
+    // Exit after one round: partial result, nothing fires later.
+    let done = 0;
+    const handle = GAMES[id].play(container, 3, () => { done += 1; });
+    solve[id][1](container);
+    const partial = handle.stop();
+    assert.equal(partial.stars, 1);
+    mock.timers.tick(10000);
+    assert.equal(done, 0);
+
+    // Launch the app at this game's slot, with earlier progress already saved.
+    const sessions = Array.from({ length: 60 }, (_, s) => s).find((s) => planSession({ sessions: s }).includes(id));
+    const slot = planSession({ sessions }).indexOf(id);
+    const storage = memoryStorage();
+    const before = {
+      ...loadState(storage), sessions, stars: 40, xp: 95, streak: 4, difficulty: { count: 3, feed: 4 }, countPlays: 2,
+      placement: { done: true, mode: 'parent', date: '2026-12-01' }, todayProgress: { date: DATE, done: slot },
+    };
+    saveState(storage, before);
+    const options = { calmMs: 0, levelUpMs: 0, danceBreakMs: 0 };
+    const first = await import(`../src/session.js?a=${n}`);
+    first.runSession(container, storage, NOW, options);
+    assert.equal(onScreen(container), id);
+    solve[id][1](container);
+    assert.deepEqual(loadState(storage), before, 'leaving mid-game changes nothing');
+
+    // App killed mid-game, then relaunched: same game, and it can be finished.
+    mock.timers.reset();
+    mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+    const relaunched = await import(`../src/session.js?b=${n}`);
+    let finished = false;
+    relaunched.runSession(container, storage, NOW, { ...options, onDone: () => { finished = true; } });
+    assert.equal(onScreen(container), id);
+    playThrough(container, id);
+    await flush();
+    const after = loadState(storage);
+    assert.equal(after.stars, 46);
+    assert.deepEqual(after.placement, before.placement);
+    if (slot < 2) assert.deepEqual(after.todayProgress, { date: DATE, done: slot + 1 });
+
+    for (let i = 0; i < 20 && !finished; i += 1) {
+      const next = onScreen(container);
+      if (next) playThrough(container, next);
+      mock.timers.tick(10);
+      await flush();
+    }
+    assert.equal(finished, true);
+    const end = loadState(storage);
+    assert.equal(end.stars, 40 + 6 * (3 - slot));
+    assert.equal(end.sessions, sessions + 1);
+    assert.equal(end.lastSessionDate, DATE);
+    assert.equal(end.todayProgress, null);
+    assert.equal(findAll(container, 'locked').length, 1);
+  });
+});
