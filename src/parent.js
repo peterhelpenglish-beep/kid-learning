@@ -117,12 +117,14 @@ export function openParentForm(host, storage, rng = Math.random, onChange = null
     const saveLevels = button('pf-level-save', 'Save learning levels', () => {
       savePlacement(storage, 'parent', { count: Number(countSelect.value), feed: Number(addSelect.value) }, isoDateLocal(new Date()));
       status.textContent = 'Learning levels saved.';
-      changedPlacement();
+      overlay.remove();
+      if (onChange) onChange();
     });
     const runTest = button('pf-redo', 'Run placement test again', () => {
       saveState(storage, { ...loadState(storage), placement: null });
       status.textContent = 'Placement test will start now.';
-      changedPlacement();
+      overlay.remove();
+      if (onChange) onChange();
     });
     const testHint = el('p', 'pf-mode-hint', 'Testing tools: change difficulty, replay the placement test, and inspect the progress summary. Existing stars, XP and sessions are preserved.');
     const settings = button('pf-mode-settings', 'More parent settings', showUrl);
