@@ -19,6 +19,7 @@ export function makeRound(level,rng) {
   return{id,shape:g.shape,icon:g.icon};
  });
  pieces[0]={id:0,shape:target.shape,icon:target.icon};
+ if(pieces.every(p=>p.shape===target.shape)){const other=groups.find(g=>g.shape!==target.shape);pieces[1]={id:1,shape:other.shape,icon:other.icon};}
  const targetCount=pieces.filter(p=>p.shape===target.shape).length;
  return{groups,target,pieces,targetCount};
 }

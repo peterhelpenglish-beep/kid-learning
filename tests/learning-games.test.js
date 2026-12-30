@@ -39,6 +39,16 @@ test('Shape Hunt always includes at least one target and only displayed shapes',
  });
 });
 
+test('Shape Hunt always includes a piece that is not the target, even when the dice only pick the target',()=>{
+ LEVELS.forEach(level=>{
+  [()=>0,()=>0.999,seeded(level)].forEach(rng=>{
+   const r=shapes.makeRound(level,rng);
+   assert.ok(r.pieces.some(p=>p.shape!==r.target.shape),`level ${level}`);
+   assert.ok(r.targetCount>=1);
+  });
+ });
+});
+
 test('Colour Quest always includes a target piece',()=>{
  LEVELS.forEach(level=>{
   const r=colours.makeRound(level,seeded(level+20));
