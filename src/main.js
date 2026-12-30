@@ -1,36 +1,61 @@
-import { runSession, isLockedToday } from './session.js';
+import { runSession, isLockedToday, isoDateLocal, needsRefresh } from './session.js';
 import { unlockAudio } from './speech.js';
 import { flush } from './sync.js';
-import { SHEET_URL } from './config.js';
+import { getSheetUrl, saveSheetUrl, readSheetFromHash } from './config.js';
 
-function getStorage() {
+export function getStorage(win = globalThis.window) {
   try {
-    const store = window.localStorage;
+    const store = win.localStorage;
     store.getItem('xk.probe');
+    store.setItem('xk.probe', '1');
+    store.removeItem('xk.probe');
     return store;
   } catch {
     const mem = new Map();
     return {
       getItem: (k) => (mem.has(k) ? mem.get(k) : null),
       setItem: (k, v) => { mem.set(k, String(v)); },
+      removeItem: (k) => { mem.delete(k); },
     };
+  }
+}
+
+// One-time setup link: .../#sheet=<encoded Apps Script URL>
+export function consumeSheetHash(storage, win) {
+  try {
+    const hash = win.location.hash;
+    if (!/^#?sheet=/.test(hash)) return;
+    const url = readSheetFromHash(hash);
+    if (url) saveSheetUrl(storage, url);
+    win.history.replaceState(null, '', win.location.pathname + win.location.search);
+  } catch {
+    // setup link is optional
   }
 }
 
 function syncQuietly(storage) {
   try {
-    if (!SHEET_URL || typeof fetch !== 'function') return;
-    flush(storage, fetch.bind(globalThis), SHEET_URL).catch(() => {});
+    const url = getSheetUrl(storage);
+    if (!url || typeof fetch !== 'function') return;
+    flush(storage, fetch.bind(globalThis), url).catch(() => {});
   } catch {
     // sync never affects play
   }
 }
 
+let storage = null;
+let renderedDate = '';
+let busy = false;
+
 export function start() {
   const app = document.getElementById('app');
   app.innerHTML = '';
-  const storage = getStorage();
-  const onDone = () => syncQuietly(storage);
+  storage = storage || getStorage();
+  const onDone = () => {
+    busy = false;
+    syncQuietly(storage);
+  };
+  renderedDate = isoDateLocal(new Date());
   syncQuietly(storage);
 
   if (isLockedToday(storage, new Date())) {
@@ -54,6 +79,7 @@ export function start() {
   button.addEventListener('click', () => {
     if (started) return;
     started = true;
+    busy = true;
     app.innerHTML = '';
     unlockAudio();
     runSession(app, storage, new Date(), { onDone });
@@ -63,8 +89,18 @@ export function start() {
   app.append(screen);
 }
 
+function refreshIfNewDay() {
+  if (needsRefresh(renderedDate, new Date(), busy)) start();
+}
+
 if (typeof document !== 'undefined') {
+  storage = getStorage();
+  consumeSheetHash(storage, window);
   start();
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') refreshIfNewDay();
+  });
+  window.addEventListener('pageshow', refreshIfNewDay);
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   }

@@ -104,6 +104,12 @@ html, body {
   100% { opacity: 0; transform: translate(-50%, -90%) scale(1); }
 }
 
+@keyframes star-fade {
+  0% { opacity: 0; }
+  30% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
 /* Count & Pop */
 .cp-prompt { font-size: 48px; font-weight: 700; color: var(--gold); }
 .cp-counter { font-size: 72px; font-weight: 700; line-height: 1; min-height: 72px; }
@@ -214,7 +220,7 @@ html, body {
 
 @media (prefers-reduced-motion: reduce) {
   .bubble { animation: none; }
-  .star-burst { animation-duration: 0.01s; }
+  .star-burst { animation: star-fade 1s ease-out forwards; }
   .wave, .calm-orb { animation: none; }
 }
 

@@ -1,4 +1,4 @@
-const CACHE = 'x-learning-v5';
+const CACHE = 'x-learning-v6';
 
 // Add every new app file here so it works offline.
 const FILES = [

@@ -1,8 +1,8 @@
 import { createTracker } from '../difficulty.js';
-import { say } from '../speech.js';
+import { cancelSpeech } from '../speech.js';
 import { renderRobot } from '../robot.js';
 import {
-  ROUNDS, numberWord, randInt, createTapLock, el, createStarBar, chime, showStarBurst,
+  ROUNDS, numberWord, randInt, createTapLock, el, createStarBar, chime, showStarBurst, createLifecycle,
 } from './common.js';
 
 const DRAG_START_PX = 12;
@@ -42,7 +42,8 @@ export function play(container, level, onDone) {
   let round = 0;
   let stars = 0;
   let correct = 0;
-  let finished = false;
+  const life = createLifecycle();
+  let tokens = [];
 
   container.innerHTML = '';
   const root = el('div', 'game feedx');
@@ -69,22 +70,23 @@ export function play(container, level, onDone) {
     if (b > 0) cellRow.append(el('span', 'fx-plus', '+'), cells(b, 'b'));
     prompt.append(sum, cellRow);
     tray.innerHTML = '';
-    say(b > 0 ? `Feed X ${numberWord(a)} plus ${numberWord(b)}` : `Feed X ${numberWord(a)}`);
+    tokens = [];
+    life.say(b > 0 ? `Feed X ${numberWord(a)} plus ${numberWord(b)}` : `Feed X ${numberWord(a)}`);
 
     function submit(token, value) {
-      if (done || !tryTap()) return;
+      if (done || life.finished || !tryTap()) return;
       if (value === answer) {
         done = true;
         token.classList.add('eaten');
-        say(b > 0 ? `${numberWord(a)} plus ${numberWord(b)} is ${numberWord(answer)}. Yum!` : `${numberWord(answer)}. Yum!`);
+        life.say(b > 0 ? `${numberWord(a)} plus ${numberWord(b)} is ${numberWord(answer)}. Yum!` : `${numberWord(answer)}. Yum!`);
         endRound(wrong === 0);
         return;
       }
       wrong += 1;
       token.classList.add('tried');
-      say('Try again!');
+      life.say('Try again!');
       if (wrong >= 2) {
-        tray.querySelectorAll('.token').forEach((t) => {
+        tokens.forEach((t) => {
           t.classList.toggle('hint', Number(t.dataset.value) === answer);
         });
       }
@@ -95,6 +97,7 @@ export function play(container, level, onDone) {
       token.type = 'button';
       token.dataset.value = String(value);
       attachDrag(token, robot, () => submit(token, value));
+      tokens.push(token);
       tray.append(token);
     });
   }
@@ -108,16 +111,16 @@ export function play(container, level, onDone) {
     showStarBurst(stage);
     robot.classList.add('happy');
     round += 1;
-    setTimeout(() => {
+    life.later(() => {
       robot.classList.remove('happy');
       next();
     }, 1500);
   }
 
   function next() {
-    if (finished) return;
+    if (life.finished) return;
     if (round >= ROUNDS) {
-      finished = true;
+      life.stop();
       onDone({ correct, total: ROUNDS, stars });
       return;
     }
@@ -125,6 +128,14 @@ export function play(container, level, onDone) {
   }
 
   startRound();
+
+  return {
+    stop() {
+      life.stop();
+      cancelSpeech();
+      return { correct, total: round, stars };
+    },
+  };
 }
 
 function attachDrag(token, target, onDrop) {
@@ -173,5 +184,9 @@ function attachDrag(token, target, onDrop) {
 
   token.addEventListener('pointercancel', (event) => {
     if (event.pointerId === activeId) reset();
+  });
+
+  token.addEventListener('lostpointercapture', () => {
+    if (activeId !== null) reset();
   });
 }

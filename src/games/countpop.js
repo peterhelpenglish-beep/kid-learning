@@ -1,8 +1,8 @@
 import { createTracker } from '../difficulty.js';
-import { say } from '../speech.js';
+import { cancelSpeech } from '../speech.js';
 import { renderRobot } from '../robot.js';
 import {
-  ROUNDS, numberWord, randInt, createTapLock, el, createStarBar, chime, showStarBurst,
+  ROUNDS, numberWord, randInt, createTapLock, el, createStarBar, chime, showStarBurst, createLifecycle,
 } from './common.js';
 
 export function maxTarget(level) {
@@ -21,7 +21,8 @@ export function play(container, level, onDone) {
   const tryTap = createTapLock();
   let round = 0;
   let stars = 0;
-  let finished = false;
+  const life = createLifecycle();
+  let bubbles = [];
 
   container.innerHTML = '';
   const root = el('div', 'game countpop');
@@ -37,35 +38,37 @@ export function play(container, level, onDone) {
   container.append(root);
 
   function startRound() {
-    const { target, bubbles } = makeRound(tracker.level(), Math.random);
+    const { target, bubbles: bubbleCount } = makeRound(tracker.level(), Math.random);
     let count = 0;
     let locked = false;
+    bubbles = [];
     field.innerHTML = '';
     prompt.textContent = `Pop ${target}`;
     counter.textContent = '0';
-    say(`Pop ${numberWord(target)}`);
+    life.say(`Pop ${numberWord(target)}`);
 
-    for (let i = 0; i < bubbles; i += 1) {
+    for (let i = 0; i < bubbleCount; i += 1) {
       const bubble = el('button', 'bubble');
       bubble.type = 'button';
       bubble.style.setProperty('--dur', `${3.2 + (i % 5) * 0.5}s`);
       bubble.style.setProperty('--delay', `${-(i % 7) * 0.4}s`);
       bubble.addEventListener('pointerdown', (event) => {
         event.preventDefault();
-        if (locked || bubble.disabled || !tryTap()) return;
+        if (life.finished || locked || bubble.disabled || !tryTap()) return;
         bubble.disabled = true;
         count += 1;
         bubble.textContent = String(count);
         bubble.classList.add('popped');
         counter.textContent = String(count);
         if (count < target) {
-          say(numberWord(count));
+          life.say(numberWord(count));
           return;
         }
         locked = true;
-        say(`${numberWord(count)}. Great job!`);
+        life.say(`${numberWord(count)}. Great job!`);
         endRound();
       });
+      bubbles.push(bubble);
       field.append(bubble);
     }
   }
@@ -76,18 +79,18 @@ export function play(container, level, onDone) {
     bar.fill(stars);
     chime();
     showStarBurst(stage);
-    field.querySelectorAll('.bubble:not(.popped)').forEach((b) => {
+    bubbles.filter((b) => !b.classList.contains('popped')).forEach((b) => {
       b.disabled = true;
       b.classList.add('fade');
     });
     round += 1;
-    setTimeout(next, 1500);
+    life.later(next, 1500);
   }
 
   function next() {
-    if (finished) return;
+    if (life.finished) return;
     if (round >= ROUNDS) {
-      finished = true;
+      life.stop();
       onDone({ correct: stars, total: ROUNDS, stars });
       return;
     }
@@ -95,4 +98,12 @@ export function play(container, level, onDone) {
   }
 
   startRound();
+
+  return {
+    stop() {
+      life.stop();
+      cancelSpeech();
+      return { correct: stars, total: round, stars };
+    },
+  };
 }

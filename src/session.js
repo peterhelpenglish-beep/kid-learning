@@ -9,6 +9,8 @@ import { enqueue } from './sync.js';
 
 export const CALM_MS = 15000;
 const LEVEL_UP_MS = 4000;
+export const WATCHDOG_MS = 180000;
+const ACTIVITIES = 3;
 
 const GAMES = {
   countpop: { key: 'count', play: playCountPop },
@@ -28,6 +30,10 @@ export function isLocked(state, isoDate) {
 export function isoDateLocal(now) {
   const pad = (v) => String(v).padStart(2, '0');
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
+export function needsRefresh(renderedDate, now, busy) {
+  return !busy && renderedDate !== isoDateLocal(now);
 }
 
 export function nextDifficulty(level, correct, total) {
@@ -64,7 +70,7 @@ function showLocked(container, state, announce) {
   if (announce) say('See you tomorrow!');
 }
 
-async function showLevelUp(container, state) {
+async function showLevelUp(container, state, ms) {
   const screen = el('div', 'screen levelup');
   screen.append(el('h1', 'title', 'Level up!'));
   screen.append(robotBox(state, 'robot-big pop'));
@@ -72,7 +78,7 @@ async function showLevelUp(container, state) {
   container.innerHTML = '';
   container.append(screen);
   say('Level up!');
-  await sleep(LEVEL_UP_MS);
+  await sleep(ms);
 }
 
 async function showCalm(container, ms) {
@@ -85,31 +91,75 @@ async function showCalm(container, ms) {
   await sleep(ms);
 }
 
-function playActivity(container, id, level) {
-  return new Promise((resolve) => {
-    GAMES[id].play(container, level, resolve);
+function playActivity(container, game, level, watchdogMs) {
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    let handle = null;
+    let timer = null;
+    const settle = (result) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve(result);
+    };
+    timer = setTimeout(() => {
+      let partial = {};
+      try {
+        partial = (handle && typeof handle.stop === 'function' && handle.stop()) || {};
+      } catch {
+        partial = {};
+      }
+      settle(partial);
+    }, watchdogMs);
+    try {
+      handle = game.play(container, level, settle);
+    } catch (err) {
+      settled = true;
+      clearTimeout(timer);
+      reject(err);
+    }
   });
 }
 
 let running = false;
+
+function lockedFallback(container, state) {
+  try {
+    showLocked(container, state, false);
+  } catch {
+    try {
+      container.textContent = 'See you tomorrow!';
+    } catch {
+      // nothing else to try
+    }
+  }
+}
 
 export function runSession(container, storage, now, options = {}) {
   if (running) return;
   const date = isoDateLocal(now);
   let state = loadState(storage);
   if (isLocked(state, date)) {
-    showLocked(container, state, false);
+    lockedFallback(container, state);
     return;
   }
   running = true;
   const calmMs = Number.isFinite(options.calmMs) ? options.calmMs : CALM_MS;
+  const levelUpMs = Number.isFinite(options.levelUpMs) ? options.levelUpMs : LEVEL_UP_MS;
+  const watchdogMs = Number.isFinite(options.watchdogMs) ? options.watchdogMs : WATCHDOG_MS;
+  const games = options.games || GAMES;
 
   (async () => {
     const levelBefore = levelForXp(state.xp);
-    for (const id of planSession(state)) {
-      const key = GAMES[id].key;
+    const marker = state.todayProgress;
+    const resumeAt = marker && marker.date === date ? Math.min(marker.done, ACTIVITIES) : 0;
+    state = { ...state, todayProgress: { date, done: resumeAt } };
+    const plan = planSession(state);
+    for (let i = resumeAt; i < plan.length; i += 1) {
+      const id = plan[i];
+      const key = games[id].key;
       const played = state.difficulty[key];
-      const result = (await playActivity(container, id, played)) || {};
+      const result = (await playActivity(container, games[id], played, watchdogMs)) || {};
       const stars = Number.isFinite(result.stars) ? Math.max(0, result.stars) : 0;
       enqueue(storage, {
         type: 'activity_done',
@@ -123,22 +173,23 @@ export function runSession(container, storage, now, options = {}) {
           ...state.difficulty,
           [key]: nextDifficulty(state.difficulty[key], result.correct, result.total),
         },
+        todayProgress: { date, done: i + 1 },
       };
       saveState(storage, state);
     }
-    state = completeSession(state, date);
+    state = { ...completeSession(state, date), todayProgress: null };
     saveState(storage, state);
     enqueue(storage, {
       type: 'session_done',
       at: new Date().toISOString(),
       data: { xp: state.xp, stars: state.stars, level: levelForXp(state.xp), streak: state.streak },
     });
-    if (levelForXp(state.xp) > levelBefore) await showLevelUp(container, state);
+    if (levelForXp(state.xp) > levelBefore) await showLevelUp(container, state, levelUpMs);
     await showCalm(container, calmMs);
     showLocked(container, state, true);
   })()
     .catch(() => {
-      showLocked(container, state, false);
+      lockedFallback(container, state);
     })
     .finally(() => {
       running = false;

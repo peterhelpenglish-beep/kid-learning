@@ -48,3 +48,37 @@ test('a gap resets only the streak', () => {
   assert.equal(s.stars, 4);
   assert.equal(s.xp, 20);
 });
+
+test('garbage numeric fields fall back to defaults', () => {
+  const s = loadState(fake({
+    'xk.state': JSON.stringify({
+      stars: 'many', xp: null, sessions: NaN, streak: {}, lastSessionDate: 5,
+      difficulty: { count: 'x', feed: Infinity },
+      todayProgress: { date: 3, done: 'x' },
+    }),
+  }));
+  assert.equal(s.stars, 0);
+  assert.equal(s.xp, 0);
+  assert.equal(s.sessions, 0);
+  assert.equal(s.streak, 0);
+  assert.equal(s.lastSessionDate, null);
+  assert.deepEqual(s.difficulty, { count: 1, feed: 1 });
+  assert.equal(s.todayProgress, null);
+});
+
+test('valid stored values are kept and non-object JSON gives defaults', () => {
+  const st = fake({
+    'xk.state': JSON.stringify({
+      stars: 7, xp: 20, sessions: 2, streak: 3, lastSessionDate: '2026-12-29',
+      difficulty: { count: 4, feed: 2 }, todayProgress: { date: '2026-12-30', done: 1 },
+    }),
+  });
+  const s = loadState(st);
+  assert.equal(s.stars, 7);
+  assert.equal(s.xp, 20);
+  assert.equal(s.lastSessionDate, '2026-12-29');
+  assert.deepEqual(s.difficulty, { count: 4, feed: 2 });
+  assert.deepEqual(s.todayProgress, { date: '2026-12-30', done: 1 });
+  assert.equal(loadState(fake({ 'xk.state': '"text"' })).stars, 0);
+  assert.equal(loadState(fake({ 'xk.state': 'null' })).stars, 0);
+});

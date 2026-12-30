@@ -1,4 +1,4 @@
-import { isMuted } from '../speech.js';
+import { isMuted, say, getAudioContext } from '../speech.js';
 
 export const ROUNDS = 6;
 export const TAP_LOCK_MS = 300;
@@ -51,16 +51,12 @@ export function createStarBar(total) {
   };
 }
 
-let audioCtx = null;
-
 // Soft two-note chime, about 0.6 s long and quiet.
 export function chime() {
   if (isMuted()) return;
   try {
-    const Ctx = globalThis.AudioContext || globalThis.webkitAudioContext;
-    if (!Ctx) return;
-    audioCtx = audioCtx || new Ctx();
-    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const audioCtx = getAudioContext();
+    if (!audioCtx) return;
     const t0 = audioCtx.currentTime;
     [523.25, 783.99].forEach((freq, i) => {
       const osc = audioCtx.createOscillator();
@@ -78,6 +74,31 @@ export function chime() {
   } catch {
     return;
   }
+}
+
+// Tracks one game's timers and speech so nothing fires after it ends or is stopped.
+export function createLifecycle(speak = say) {
+  let finished = false;
+  const timers = new Set();
+  return {
+    get finished() { return finished; },
+    later(fn, ms) {
+      const id = setTimeout(() => {
+        timers.delete(id);
+        if (!finished) fn();
+      }, ms);
+      timers.add(id);
+      return id;
+    },
+    say(text) {
+      if (!finished) speak(text);
+    },
+    stop() {
+      finished = true;
+      timers.forEach((id) => clearTimeout(id));
+      timers.clear();
+    },
+  };
 }
 
 export function showStarBurst(parent) {

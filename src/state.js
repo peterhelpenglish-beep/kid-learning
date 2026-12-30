@@ -1,4 +1,5 @@
 const KEY = 'xk.state';
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 const fresh = () => ({
   stars: 0,
@@ -7,14 +8,42 @@ const fresh = () => ({
   lastSessionDate: null,
   streak: 0,
   difficulty: { count: 1, feed: 1 },
+  todayProgress: null,
 });
+
+function num(value, fallback, min = 0, max = Infinity) {
+  const n = typeof value === 'string' && value.trim() !== '' ? Number(value) : value;
+  if (typeof n !== 'number' || !Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, n));
+}
+
+function progress(value) {
+  if (!value || typeof value !== 'object') return null;
+  const done = num(value.done, null, 0, 3);
+  if (!ISO_DATE.test(value.date) || done === null) return null;
+  return { date: value.date, done: Math.floor(done) };
+}
 
 export function loadState(storage) {
   try {
     const raw = storage.getItem(KEY);
     if (!raw) return fresh();
     const parsed = JSON.parse(raw);
-    return { ...fresh(), ...parsed, difficulty: { ...fresh().difficulty, ...(parsed.difficulty || {}) } };
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return fresh();
+    const base = fresh();
+    const diff = parsed.difficulty && typeof parsed.difficulty === 'object' ? parsed.difficulty : {};
+    return {
+      stars: num(parsed.stars, base.stars),
+      xp: num(parsed.xp, base.xp),
+      sessions: num(parsed.sessions, base.sessions),
+      lastSessionDate: ISO_DATE.test(parsed.lastSessionDate) ? parsed.lastSessionDate : null,
+      streak: num(parsed.streak, base.streak),
+      difficulty: {
+        count: num(diff.count, base.difficulty.count, 1, 10),
+        feed: num(diff.feed, base.difficulty.feed, 1, 10),
+      },
+      todayProgress: progress(parsed.todayProgress),
+    };
   } catch {
     return fresh();
   }
