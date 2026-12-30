@@ -64,21 +64,21 @@ export function updateDifficulty(state,key,result){
 }
 export function isLockedToday(storage,now){return isLocked(loadState(storage),isoDateLocal(now))}
 const sleep=(ms)=>new Promise(resolve=>setTimeout(resolve,Math.max(0,ms)));
-function robotBox(state,className){const box=el('div',className);box.innerHTML=renderRobot(armorForLevel(levelForXp(state.xp)));return box}
+function robotBox(state,className,pose='idle'){const box=el('div',className);box.innerHTML=renderRobot(armorForLevel(levelForXp(state.xp)),pose);return box}
 function showLocked(container,state,announce,storage,onChange){
  const screen=el('div','screen locked'),kicker=el('div','completion-kicker','✦  ADVENTURE COMPLETE  ✦');
- const robot=robotBox(state,'robot-big wave'),title=el('h1','title','You did it, little explorer!');
+ const robot=robotBox(state,'robot-big wave','wave'),title=el('h1','title','You did it, little explorer!');
  if(storage){attachParentAccess(robot,container,storage,onChange);attachParentAccess(title,container,storage,onChange)}
  screen.append(kicker,robot,title,el('div','locked-stars','★ '+state.stars),el('p','locked-hint','You discovered something wonderful today. Rest now, little explorer. There’s another adventure waiting tomorrow!'));
  container.innerHTML='';container.append(screen);if(announce)say('You did it! You are a wonderful explorer. See you tomorrow!');
 }
 async function showLevelUp(container,state,ms){
- const screen=el('div','screen levelup');screen.append(el('div','completion-kicker','✦  NEW DISCOVERY  ✦'),el('h1','title','A new explorer outfit!'),robotBox(state,'robot-big pop'),el('p','locked-hint','Dino has a new explorer look. Wonderful discoveries take little steps.'));
+ const screen=el('div','screen levelup');screen.append(el('div','completion-kicker','✦  NEW DISCOVERY  ✦'),el('h1','title','A new explorer outfit!'),robotBox(state,'robot-big pop','celebrate'),el('p','locked-hint','Dino has a new explorer look. Wonderful discoveries take little steps.'));
  container.innerHTML='';container.append(screen);say('A new explorer outfit!');await sleep(ms);
 }
 async function showDanceBreak(container,state,ms){
  if(ms<=0)return;const screen=el('div','screen dance-break');
- screen.append(el('div','completion-kicker','✦  LITTLE BODY BREAK  ✦'),el('h1','title','Wiggle with Dino!'),robotBox(state,'dance-dino'));
+ screen.append(el('div','completion-kicker','✦  LITTLE BODY BREAK  ✦'),el('h1','title','Wiggle with Dino!'),robotBox(state,'dance-dino','wave'));
  const cue=el('p','dance-cue','');screen.append(cue);container.innerHTML='';container.append(screen);
  const steps=[['Stretch up high','Stretch up high!'],['Wiggle side to side','Wiggle side to side!'],['Clap your hands softly','Clap your hands softly!'],['Take a little bow','Take a little bow!']];
  for(const [text,voice] of steps){cue.textContent=text;say(voice);await sleep(ms/steps.length)}
