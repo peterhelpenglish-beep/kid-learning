@@ -143,6 +143,18 @@ html, body {
   animation: bob var(--dur, 4s) ease-in-out var(--delay, 0s) infinite alternate;
 }
 
+.cp-field.dense {
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  grid-auto-rows: minmax(96px, auto);
+  gap: 6px;
+}
+
+.cp-field.dense .bubble {
+  width: var(--tap);
+  height: var(--tap);
+  font-size: 36px;
+}
+
 .bubble.popped {
   animation: none;
   background: var(--gold);
@@ -218,11 +230,59 @@ html, body {
 .token.dragging { z-index: 10; transition: none; }
 .token.eaten { opacity: 0; transition: opacity 0.4s ease; }
 
-@media (prefers-reduced-motion: reduce) {
-  .bubble { animation: none; }
-  .star-burst { animation: star-fade 1s ease-out forwards; }
-  .wave, .calm-orb { animation: none; }
+/* Parent form */
+.hold-target { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+
+.parent-form {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.88);
 }
+
+.pf-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 20px;
+  width: min(560px, 90vw);
+  padding: 32px;
+  border-radius: 32px;
+  background: #222;
+  color: var(--cream);
+}
+
+.pf-question { font-size: 56px; font-weight: 700; text-align: center; color: var(--gold); }
+.pf-status { min-height: 40px; font-size: 32px; text-align: center; }
+.pf-actions { display: flex; justify-content: center; }
+
+.pf-panel input {
+  min-height: var(--tap);
+  padding: 0 20px;
+  border: 3px solid var(--gold);
+  border-radius: 20px;
+  background: #111;
+  color: var(--cream);
+  font-family: inherit;
+  font-size: 32px;
+}
+
+.pf-ok, .pf-save, .pf-close {
+  min-width: 200px;
+  min-height: var(--tap);
+  padding: 0 32px;
+  border: 0;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 32px;
+  font-weight: 700;
+}
+
+.pf-ok, .pf-save { background: var(--gold); color: var(--black); }
+.pf-close { background: transparent; color: var(--cream); border: 2px solid #555; align-self: center; }
 
 /* Session screens */
 .robot-big { width: min(300px, 38vh); }
@@ -256,4 +316,10 @@ html, body {
 @keyframes breathe {
   0%, 100% { transform: scale(0.6); }
   50% { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bubble { animation: none; }
+  .star-burst { animation: star-fade 1s ease-out forwards; }
+  .wave, .calm-orb, .pop { animation: none; }
 }

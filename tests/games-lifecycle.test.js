@@ -111,3 +111,35 @@ test('Feed X resets the drag when pointer capture is lost', () => {
   assert.equal(token.classList.contains('dragging'), false);
   assert.equal(token.style.transform, '');
 });
+
+test('both games show the robot in the given armor and default to training', () => {
+  const cp = makeContainer();
+  countpop.play(cp, 1, () => {}, 'gold');
+  assert.match(findAll(cp, 'cp-robot')[0].innerHTML, /data-armor="gold"/);
+  const cp2 = makeContainer();
+  countpop.play(cp2, 1, () => {});
+  assert.match(findAll(cp2, 'cp-robot')[0].innerHTML, /data-armor="training"/);
+  const fx = makeContainer();
+  feedx.play(fx, 1, () => {}, 'knight');
+  assert.match(findAll(fx, 'fx-robot')[0].innerHTML, /data-armor="knight"/);
+  const fx2 = makeContainer();
+  feedx.play(fx2, 1, () => {});
+  assert.match(findAll(fx2, 'fx-robot')[0].innerHTML, /data-armor="training"/);
+});
+
+test('crowded Count & Pop rounds use the compact field and never exceed 22 bubbles', () => {
+  mock.method(Math, 'random', () => 0.99);
+  try {
+    const container = makeContainer();
+    countpop.play(container, 10, () => {});
+    const field = findAll(container, 'cp-field')[0];
+    const bubbles = findAll(container, 'bubble');
+    assert.ok(bubbles.length >= 20 && bubbles.length <= 22);
+    assert.ok(field.classList.contains('dense'));
+    const small = makeContainer();
+    countpop.play(small, 1, () => {});
+    assert.equal(findAll(small, 'cp-field')[0].classList.contains('dense'), false);
+  } finally {
+    Math.random.mock.restore();
+  }
+});

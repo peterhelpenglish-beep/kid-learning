@@ -109,3 +109,103 @@ test('needsRefresh is true only when the date changed and no session is running'
   assert.equal(needsRefresh(DATE, next, false), true);
   assert.equal(needsRefresh(DATE, next, true), false);
 });
+
+const perfect = { correct: 6, total: 6, stars: 6 };
+
+function scripted(results, levels = [], armors = []) {
+  let i = 0;
+  const make = (key) => ({
+    key,
+    play(container, level, onDone, armor) {
+      levels.push([key, level]);
+      armors.push(armor);
+      const r = results[i] || perfect;
+      i += 1;
+      queueMicrotask(() => onDone(r));
+      return { stop() { return { correct: 0, total: 0, stars: 0 }; } };
+    },
+  });
+  return { countpop: make('count'), feedx: make('feed') };
+}
+
+test('Count & Pop level rises only on every 2nd completed play', async () => {
+  const storage = fakeStorage();
+  const levels = [];
+  await run(makeContainer(), storage, NOW, { games: scripted([], levels) });
+  const state = loadState(storage);
+  // plan for session 0 is count, feed, count: two completed Count & Pop plays
+  assert.deepEqual(levels.filter(([k]) => k === 'count').map(([, l]) => l), [1, 1]);
+  assert.equal(state.countPlays, 2);
+  assert.equal(state.difficulty.count, 2);
+  assert.equal(state.difficulty.feed, 2);
+});
+
+test('a single perfect Count & Pop play does not raise, the next one does', async () => {
+  const storage = fakeStorage();
+  await run(makeContainer(), storage, NOW, { games: scripted([]) });
+  saveState(storage, { ...loadState(storage), lastSessionDate: null, sessions: 1 });
+  const levels = [];
+  // odd session: feed, count, feed, so one Count & Pop play (counter 2 -> 3)
+  await run(makeContainer(), storage, NOW, { games: scripted([], levels) });
+  const state = loadState(storage);
+  assert.equal(state.countPlays, 3);
+  assert.equal(state.difficulty.count, 2);
+  saveState(storage, { ...state, lastSessionDate: null, sessions: 1 });
+  await run(makeContainer(), storage, NOW, { games: scripted([]) });
+  assert.equal(loadState(storage).countPlays, 4);
+  assert.equal(loadState(storage).difficulty.count, 3);
+});
+
+test('a weak Count & Pop play can still lower the level and counts as a play', async () => {
+  const storage = fakeStorage();
+  saveState(storage, { ...loadState(storage), difficulty: { count: 4, feed: 4 } });
+  const weak = { correct: 1, total: 6, stars: 6 };
+  await run(makeContainer(), storage, NOW, { games: scripted([weak, perfect, weak]) });
+  const state = loadState(storage);
+  assert.equal(state.difficulty.count, 2);
+  assert.equal(state.countPlays, 2);
+});
+
+test('a partial watchdog result never raises or lowers difficulty and is not counted as a play', async () => {
+  const storage = fakeStorage();
+  saveState(storage, { ...loadState(storage), difficulty: { count: 4, feed: 4 }, countPlays: 1 });
+  const calls = [];
+  const games = makeGames(calls);
+  const normal = games.countpop.play;
+  let first = true;
+  games.countpop.play = (container, level, onDone, armor) => {
+    if (!first) return normal(container, level, onDone, armor);
+    first = false;
+    calls.push('count');
+    return { stop() { return { correct: 6, total: 6, stars: 6 }; } };
+  };
+  await run(makeContainer(), storage, NOW, { games, watchdogMs: 20 });
+  const state = loadState(storage);
+  assert.equal(state.countPlays, 1 + 1);
+  assert.equal(state.difficulty.count, 4);
+  const calls2 = [];
+  saveState(storage, { ...state, lastSessionDate: null, sessions: 1, difficulty: { count: 4, feed: 4 }, countPlays: 0 });
+  const g2 = makeGames(calls2);
+  g2.feedx.play = () => { calls2.push('feed'); return { stop() { return { correct: 0, total: 6, stars: 0 }; } }; };
+  await run(makeContainer(), storage, NOW, { games: g2, watchdogMs: 20 });
+  assert.equal(loadState(storage).difficulty.feed, 4);
+});
+
+test('games receive the earned armor as 4th argument', async () => {
+  const storage = fakeStorage();
+  saveState(storage, { ...loadState(storage), xp: 35 });
+  const armors = [];
+  await run(makeContainer(), storage, NOW, { games: scripted([], [], armors) });
+  assert.deepEqual(armors, ['gold', 'gold', 'gold']);
+});
+
+test('a fresh child plays in the training armor', async () => {
+  const armors = [];
+  await run(makeContainer(), fakeStorage(), NOW, { games: scripted([], [], armors) });
+  assert.deepEqual(armors, ['training', 'training', 'training']);
+});
+
+test('the level-up screen lasts 1800 ms by default', async () => {
+  const mod = await import('../src/session.js');
+  assert.equal(mod.LEVEL_UP_MS, 1800);
+});

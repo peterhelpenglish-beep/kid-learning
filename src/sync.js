@@ -1,5 +1,17 @@
 const QUEUE_KEY = 'xk.queue';
+const BATCH = 50;
 const inFlight = new WeakSet();
+
+function newId() {
+  try {
+    const c = globalThis.crypto;
+    if (c && typeof c.randomUUID === 'function') return c.randomUUID();
+  } catch {
+    // fall through to the manual id
+  }
+  const rand = () => Math.random().toString(36).slice(2, 10);
+  return `${Date.now().toString(36)}-${rand()}${rand()}`;
+}
 
 function readQueue(storage) {
   try {
@@ -20,30 +32,42 @@ function writeQueue(storage, queue) {
 
 export function enqueue(storage, event) {
   const queue = readQueue(storage);
-  queue.push(event);
+  queue.push({ id: newId(), ...event });
   writeQueue(storage, queue);
 }
 
+async function sendBatch(fetchFn, url, batch) {
+  const res = await fetchFn(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(batch),
+  });
+  if (!res || !res.ok || typeof res.json !== 'function') return false;
+  const reply = await res.json();
+  return Boolean(reply) && reply.ok === true;
+}
+
 export async function flush(storage, fetchFn, url) {
-  const snapshot = readQueue(storage);
-  if (!url || snapshot.length === 0 || inFlight.has(storage)) {
-    return { sent: 0, left: snapshot.length };
+  const total = readQueue(storage).length;
+  if (!url || total === 0 || inFlight.has(storage)) {
+    return { sent: 0, left: total };
   }
   inFlight.add(storage);
+  let sent = 0;
   try {
-    const res = await fetchFn(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify(snapshot),
-    });
-    if (!res || !res.ok) return { sent: 0, left: readQueue(storage).length };
-    // The queue is append-only, so the sent events are always its first entries.
-    const rest = readQueue(storage).slice(snapshot.length);
-    writeQueue(storage, rest);
-    return { sent: snapshot.length, left: rest.length };
+    // The queue is append-only, so the events being sent are always its first entries.
+    while (sent < total) {
+      const queue = readQueue(storage);
+      const batch = queue.slice(0, Math.min(BATCH, total - sent));
+      if (batch.length === 0) break;
+      if (!(await sendBatch(fetchFn, url, batch))) break;
+      writeQueue(storage, readQueue(storage).slice(batch.length));
+      sent += batch.length;
+    }
   } catch {
-    return { sent: 0, left: readQueue(storage).length };
+    // offline or unreadable reply: keep the rest for the next flush
   } finally {
     inFlight.delete(storage);
   }
+  return { sent, left: readQueue(storage).length };
 }

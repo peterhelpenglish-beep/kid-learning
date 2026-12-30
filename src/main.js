@@ -2,6 +2,7 @@ import { runSession, isLockedToday, isoDateLocal, needsRefresh } from './session
 import { unlockAudio } from './speech.js';
 import { flush } from './sync.js';
 import { getSheetUrl, saveSheetUrl, readSheetFromHash } from './config.js';
+import { attachParentAccess } from './parent.js';
 
 export function getStorage(win = globalThis.window) {
   try {
@@ -30,6 +31,15 @@ export function consumeSheetHash(storage, win) {
     win.history.replaceState(null, '', win.location.pathname + win.location.search);
   } catch {
     // setup link is optional
+  }
+}
+
+export function requestPersistence(nav = globalThis.navigator) {
+  try {
+    const result = nav && nav.storage && typeof nav.storage.persist === 'function' && nav.storage.persist();
+    if (result && typeof result.catch === 'function') result.catch(() => {});
+  } catch {
+    // persistence is a best-effort request
   }
 }
 
@@ -69,6 +79,7 @@ export function start() {
   const title = document.createElement('h1');
   title.className = 'title';
   title.textContent = 'X Learning';
+  attachParentAccess(title, app, storage);
 
   const button = document.createElement('button');
   button.className = 'btn';
@@ -96,6 +107,7 @@ function refreshIfNewDay() {
 if (typeof document !== 'undefined') {
   storage = getStorage();
   consumeSheetHash(storage, window);
+  requestPersistence();
   start();
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') refreshIfNewDay();

@@ -1,0 +1,90 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+
+const ROOT = path.resolve(import.meta.dirname, '..');
+const source = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+
+function load(text = source, keys = []) {
+  const handlers = {};
+  const deleted = [];
+  const added = [];
+  const matchCalls = [];
+  class Request {
+    constructor(url, init) { this.url = url; this.init = init; this.method = 'GET'; }
+  }
+  const caches = {
+    open: async () => ({ addAll: async (list) => { added.push(...list); } }),
+    keys: async () => keys,
+    delete: async (k) => { deleted.push(k); return true; },
+    match: async (req, opts) => { matchCalls.push({ req, opts }); return undefined; },
+  };
+  const self = {
+    addEventListener: (type, fn) => { handlers[type] = fn; },
+    skipWaiting() {},
+    clients: { claim: async () => {} },
+  };
+  const ctx = vm.createContext({ self, caches, Request, fetch: async () => 'net' });
+  vm.runInContext(text, ctx);
+  return { ctx, handlers, deleted, added, matchCalls };
+}
+
+test('every precached file exists on disk', () => {
+  const { ctx } = load();
+  const files = vm.runInContext('FILES', ctx);
+  assert.ok(files.length > 10);
+  files.forEach((f) => {
+    const p = f === './' ? 'index.html' : f;
+    assert.ok(fs.existsSync(path.join(ROOT, p)), `${f} is missing`);
+  });
+  ['icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'].forEach((f) => {
+    assert.ok(files.includes(f), `${f} not precached`);
+  });
+});
+
+test('every file under src and icons is precached', () => {
+  const { ctx } = load();
+  const files = vm.runInContext('FILES', ctx);
+  const walk = (dir) => fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true }).flatMap((d) => (
+    d.isDirectory() ? walk(`${dir}/${d.name}`) : [`${dir}/${d.name}`]
+  ));
+  [...walk('src'), ...walk('icons')].forEach((f) => assert.ok(files.includes(f), `${f} not precached`));
+});
+
+test('the cache name defaults to dev and takes the stamped build id', () => {
+  assert.equal(vm.runInContext('CACHE', load().ctx), 'x-learning-dev');
+  const stamped = source.replace('__BUILD__', 'abc1234');
+  assert.equal(vm.runInContext('CACHE', load(stamped).ctx), 'x-learning-abc1234');
+});
+
+test('the placeholder appears once so sed stamps only the constant', () => {
+  assert.equal(source.split('__BUILD__').length - 1, 1);
+});
+
+test('precache requests bypass the HTTP cache', async () => {
+  const env = load();
+  let done;
+  env.handlers.install({ waitUntil: (p) => { done = p; } });
+  await done;
+  assert.ok(env.added.length > 10);
+  env.added.forEach((r) => assert.equal(r.init.cache, 'reload'));
+});
+
+test('activate deletes only older x-learning- caches', async () => {
+  const env = load(source, ['x-learning-dev', 'x-learning-old', 'other-app-cache', 'x-learning']);
+  let done;
+  env.handlers.activate({ waitUntil: (p) => { done = p; } });
+  await done;
+  assert.deepEqual(env.deleted, ['x-learning-old']);
+});
+
+test('navigations ignore the query string, other requests do not', () => {
+  const env = load();
+  const respond = (req) => { env.handlers.fetch({ request: req, respondWith: (p) => p }); };
+  respond({ method: 'GET', mode: 'navigate', url: 'https://x/?a=1' });
+  respond({ method: 'GET', mode: 'cors', url: 'https://x/src/main.js' });
+  assert.equal(env.matchCalls[0].opts.ignoreSearch, true);
+  assert.equal(env.matchCalls[1].opts, undefined);
+});

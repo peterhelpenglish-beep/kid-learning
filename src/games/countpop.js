@@ -5,6 +5,9 @@ import {
   ROUNDS, numberWord, randInt, createTapLock, el, createStarBar, chime, showStarBurst, createLifecycle,
 } from './common.js';
 
+const MAX_BUBBLES = 22;
+const DENSE_FROM = 13;
+
 export function maxTarget(level) {
   if (level <= 6) return Math.min(level + 2, 10);
   return Math.min(20, Math.round(10 + (level - 6) * 2.5));
@@ -12,11 +15,11 @@ export function maxTarget(level) {
 
 export function makeRound(level, rng) {
   const target = randInt(rng, 1, maxTarget(level));
-  const bubbles = Math.min(target + randInt(rng, 1, 3), 23);
+  const bubbles = Math.min(target + randInt(rng, 1, 3), MAX_BUBBLES);
   return { target, bubbles };
 }
 
-export function play(container, level, onDone) {
+export function play(container, level, onDone, armor = 'training') {
   const tracker = createTracker(level, 1, 10);
   const tryTap = createTapLock();
   let round = 0;
@@ -32,7 +35,7 @@ export function play(container, level, onDone) {
   const counter = el('div', 'cp-counter');
   const field = el('div', 'cp-field');
   const robot = el('div', 'cp-robot');
-  robot.innerHTML = renderRobot('training');
+  robot.innerHTML = renderRobot(armor);
   stage.append(prompt, counter, field);
   root.append(bar.bar, stage, robot);
   container.append(root);
@@ -43,6 +46,7 @@ export function play(container, level, onDone) {
     let locked = false;
     bubbles = [];
     field.innerHTML = '';
+    field.classList.toggle('dense', bubbleCount >= DENSE_FROM);
     prompt.textContent = `Pop ${target}`;
     counter.textContent = '0';
     life.say(`Pop ${numberWord(target)}`);

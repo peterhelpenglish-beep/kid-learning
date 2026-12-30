@@ -82,3 +82,11 @@ test('valid stored values are kept and non-object JSON gives defaults', () => {
   assert.equal(loadState(fake({ 'xk.state': '"text"' })).stars, 0);
   assert.equal(loadState(fake({ 'xk.state': 'null' })).stars, 0);
 });
+
+test('countPlays defaults to 0 and is validated on load', () => {
+  assert.equal(loadState(fake()).countPlays, 0);
+  assert.equal(loadState(fake({ 'xk.state': JSON.stringify({ countPlays: 'x' }) })).countPlays, 0);
+  assert.equal(loadState(fake({ 'xk.state': JSON.stringify({ countPlays: -4 }) })).countPlays, 0);
+  assert.equal(loadState(fake({ 'xk.state': JSON.stringify({ countPlays: 2.7 }) })).countPlays, 2);
+  assert.equal(loadState(fake({ 'xk.state': JSON.stringify({ countPlays: 5 }) })).countPlays, 5);
+});

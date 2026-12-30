@@ -8,6 +8,7 @@ const fresh = () => ({
   lastSessionDate: null,
   streak: 0,
   difficulty: { count: 1, feed: 1 },
+  countPlays: 0,
   todayProgress: null,
 });
 
@@ -42,6 +43,7 @@ export function loadState(storage) {
         count: num(diff.count, base.difficulty.count, 1, 10),
         feed: num(diff.feed, base.difficulty.feed, 1, 10),
       },
+      countPlays: Math.floor(num(parsed.countPlays, base.countPlays)),
       todayProgress: progress(parsed.todayProgress),
     };
   } catch {

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { getSheetUrl, isValidSheetUrl, saveSheetUrl, readSheetFromHash } from '../src/config.js';
-import { getStorage, consumeSheetHash } from '../src/main.js';
+import { getStorage, consumeSheetHash, requestPersistence } from '../src/main.js';
 
 const GOOD = 'https://script.google.com/macros/s/AKfycbxyz/exec';
 const fake = (init) => {
@@ -96,4 +96,16 @@ test('getStorage falls back when localStorage access throws and keeps real stora
     removeItem: (k) => data.delete(k),
   };
   assert.equal(getStorage({ localStorage: real }), real);
+});
+
+test('requestPersistence calls storage.persist once and swallows every failure', async () => {
+  let calls = 0;
+  requestPersistence({ storage: { persist: async () => { calls += 1; return true; } } });
+  assert.equal(calls, 1);
+  requestPersistence({ storage: { persist: () => Promise.reject(new Error('no')) } });
+  requestPersistence({ storage: { persist: () => { throw new Error('sync'); } } });
+  requestPersistence({ storage: {} });
+  requestPersistence({});
+  requestPersistence(undefined);
+  await new Promise((r) => setTimeout(r, 5));
 });

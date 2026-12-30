@@ -36,7 +36,7 @@ function cells(count, className) {
   return group;
 }
 
-export function play(container, level, onDone) {
+export function play(container, level, onDone, armor = 'training') {
   const tracker = createTracker(level, 1, 10);
   const tryTap = createTapLock();
   let round = 0;
@@ -51,7 +51,7 @@ export function play(container, level, onDone) {
   const bar = createStarBar(ROUNDS);
   const prompt = el('div', 'fx-prompt');
   const robot = el('div', 'fx-robot');
-  robot.innerHTML = renderRobot('training');
+  robot.innerHTML = renderRobot(armor);
   const tray = el('div', 'fx-tray');
   stage.append(prompt, robot);
   root.append(bar.bar, stage, tray);
