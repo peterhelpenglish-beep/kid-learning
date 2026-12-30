@@ -21,9 +21,10 @@ export function setAudioSettings(patch = {}) {
   };
   try { globalThis.localStorage && globalThis.localStorage.setItem(PREF_KEY, JSON.stringify(audioSettings)); } catch { /* no-op */ }
   if (!audioSettings.music) stopMusic();
+  if (!audioSettings.voice) stopGreeting();
   return getAudioSettings();
 }
-export function setMuted(value) { muted = Boolean(value); }
+export function setMuted(value) { muted = Boolean(value); if (muted) stopGreeting(); }
 export function isMuted() { return muted || !audioSettings.sfx; }
 
 const SFX = {
@@ -148,7 +149,43 @@ export function stopMusic() {
   if(musicTimer!==null)globalThis.clearTimeout(musicTimer);
   musicTimer=null;
 }
+
+const GREETING_SRC = 'assets/voice/dino-greeting-cassidy.mp3';
+let greetingAudio = null;
+let greeted = false;
+let greetingActive = false;
+let lineAfterGreeting = null;
+
+function stopGreeting() {
+  if (!greetingActive) return;
+  greetingActive = false;
+  lineAfterGreeting = null;
+  try { greetingAudio.pause(); } catch { /* no-op */ }
+}
+
+function endGreeting() {
+  if (!greetingActive) return;
+  greetingActive = false;
+  const line = lineAfterGreeting;
+  lineAfterGreeting = null;
+  if (line !== null) say(line);
+}
+
+// Recorded greeting, once per app launch; call it only from a user gesture.
+export function playGreeting() {
+  if (greeted || muted || !audioSettings.voice || typeof globalThis.Audio !== 'function') return;
+  greeted = true;
+  greetingActive = true;
+  try {
+    greetingAudio = new globalThis.Audio(GREETING_SRC);
+    greetingAudio.addEventListener('ended', endGreeting);
+    greetingAudio.addEventListener('error', endGreeting);
+    const result = greetingAudio.play();
+    if (result && typeof result.catch === 'function') result.catch(endGreeting);
+  } catch { endGreeting(); }
+}
 export function cancelSpeech() {
+  stopGreeting();
   try { if(globalThis.speechSynthesis)globalThis.speechSynthesis.cancel(); } catch { /* no-op */ }
 }
 
@@ -163,7 +200,13 @@ function chooseEnglishVoice(synth) {
 }
 export function say(text) {
   const synth=globalThis.speechSynthesis,Utter=globalThis.SpeechSynthesisUtterance;
-  if(!audioSettings.voice||muted||!synth||!Utter)return;
+  if(!audioSettings.voice||muted)return;
+  if(greetingActive) {
+    // The opening prompt waits for the greeting; anything later means the child is already playing.
+    if(lineAfterGreeting===null){lineAfterGreeting=text;return;}
+    stopGreeting();
+  }
+  if(!synth||!Utter)return;
   try {
     synth.cancel();
     const utterance=new Utter(String(text));
