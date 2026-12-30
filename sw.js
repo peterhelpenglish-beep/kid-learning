@@ -1,6 +1,6 @@
-const BUILD = 'm2.1';
+const BUILD = '__BUILD__';
 const PREFIX = 'dino-adventurer-';
-const CACHE = PREFIX + BUILD;
+const CACHE = PREFIX + (BUILD.startsWith('__') ? 'dev' : BUILD);
 
 const FILES = [
   './',
