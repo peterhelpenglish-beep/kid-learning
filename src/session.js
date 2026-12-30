@@ -50,7 +50,8 @@ export function planSession(state) {
   const sessions=Number.isFinite(raw)?Math.max(0,Math.floor(raw)):0;
   const world=Math.min(3,Math.floor(sessions/15));
   const games=WORLD_GAMES[world];
-  const cycle=Math.floor(sessions/2);
+  const sessionWithinWorld=sessions%15;
+  const cycle=Math.floor(sessionWithinWorld/2);
   const offset=(cycle*3)%games.length;
   return [games[offset],games[(offset+1)%games.length],games[(offset+2)%games.length]];
 }
