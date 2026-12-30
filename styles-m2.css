@@ -206,24 +206,25 @@ button.block { --cube:clamp(64px,10vw,88px);cursor:pointer;touch-action:manipula
 /* Tall Towers and Number Train */
 .mm-stage,.nt-stage { justify-content:flex-start; }
 .mm-board { display:flex;align-items:flex-end;justify-content:center;gap:clamp(20px,6vw,72px);min-height:calc(88px * 2 + 80px); }
-.mm-tower,.mm-same,.nt-tray,.nt-done {
+.mm-tower,.mm-same,.nt-tray,.nt-remove,.nt-done {
   min-width:88px;min-height:88px;border:4px solid #fff;border-radius:26px;background:#ffffffd9;color:#3d5f4c;
   font:inherit;font-weight:900;cursor:pointer;touch-action:manipulation;box-shadow:0 6px 0 #b8d0aa;
 }
 .mm-tower { padding:12px 18px; }
-.mm-same,.nt-tray,.nt-done { padding:0 28px;font-size:clamp(24px,3.6vw,40px); }
+.mm-same,.nt-tray,.nt-remove,.nt-done { padding:0 28px;font-size:clamp(24px,3.6vw,40px); }
 .mm-tower.wrong,.mm-same.wrong { opacity:.55; }
 .mm-tower.correct,.mm-same.correct { box-shadow:0 0 0 6px #8ee3a1,0 6px 0 #b8d0aa; }
 .mm-tower.hint,.mm-same.hint,.nt-car.hint { box-shadow:0 0 0 6px #ffe18a,0 6px 0 #b8d0aa; }
 .mm-robot,.nt-robot { flex:none;width:clamp(110px,17vh,190px);height:clamp(110px,17vh,190px);filter:drop-shadow(0 9px 6px rgba(31,86,58,.15)); }
 .nt-train { display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:center;gap:10px;min-height:calc(88px * 2 + 80px);--cube:clamp(44px,5vw,56px); }
 .nt-train .block-grid { grid-template-columns:repeat(5,var(--cube));gap:4px; }
-.nt-train button.block { --cube:clamp(44px,5vw,56px); }
 .nt-engine { font-size:clamp(48px,7vw,84px);line-height:1; }
 .nt-car { min-width:88px;min-height:88px;padding:8px 10px;border:3px solid rgba(255,255,255,.95);border-radius:18px;background:#ffffff80;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px; }
 .nt-car.nt-gap { border-style:dashed;border-color:#8bb89a; }
 .nt-goal { color:#3d5f4c;font-size:clamp(26px,4vw,44px);font-weight:1000; }
-.nt-controls { display:flex;gap:20px;justify-content:center; }
+.nt-controls { display:flex;flex-wrap:wrap;gap:20px;justify-content:center; }
+.nt-remove { background:#ffe9c2; }
+.nt-remove:disabled { opacity:.45;cursor:default; }
 .nt-done { background:#8ee3a1; }
 
 /* Build the number */
@@ -274,7 +275,6 @@ button.block { --cube:clamp(88px,10vw,88px); }
  .cp-board,.ta-board,.mm-board,.wp-board { min-height:calc(88px + 60px); }
  .fx-robot,.cp-robot,.ta-robot,.mm-robot,.nt-robot { width:clamp(80px,13vh,120px);height:clamp(80px,13vh,120px); }
  .nt-train { min-height:0;--cube:44px; }
- .nt-train button.block { --cube:44px; }
  .nt-train .block-numeral { font-size:clamp(28px,3.5vw,40px); }
  /* level 10 trains (up to 20 blocks per car) are taller than the screen: scroll the train, keep the buttons in reach */
  .number-train { height:100vh;height:100dvh; }

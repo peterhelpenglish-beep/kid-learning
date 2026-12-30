@@ -8,14 +8,15 @@ import { renderStack, countAloud } from './blocks.js';
 
 const TRAY_LIMIT = 20;
 
-export const maxNumber = (level) => (level <= 3 ? 6 : level <= 6 ? 8 : level <= 9 ? 10 : 20);
-export const gapSize = (level) => (level <= 3 ? 1 : 2);
+// Level 10 keeps one gap and numbers to twelve so a round never needs more than twelve block taps.
+export const maxNumber = (level) => (level <= 3 ? 6 : level <= 6 ? 8 : level <= 9 ? 10 : 12);
+export const gapSize = (level) => (level <= 3 || level >= 10 ? 1 : 2);
 // Young children see the missing car's numeral; older ones read it off the neighbouring cars.
 export const numeralHint = (level) => level <= 3;
 
 export function makeRound(level, rng) {
   const length = Math.min(randInt(rng, 5, 6), maxNumber(level));
-  const gap = level <= 3 ? 1 : level <= 6 ? randInt(rng, 1, 2) : 2;
+  const gap = level <= 3 ? 1 : level <= 6 ? randInt(rng, 1, 2) : gapSize(level);
   const start = randInt(rng, 1, maxNumber(level) - length + 1);
   const dir = level >= 7 && rng() < 0.5 ? 'down' : 'up';
   const up = Array.from({ length }, (_, i) => start + i);
@@ -42,15 +43,20 @@ export function play(container, level, onDone, armor = 'training') {
   const train = el('div', 'nt-train');
   const controls = el('div', 'nt-controls');
   const tray = el('button', 'nt-tray', '+ Block');
+  const remove = el('button', 'nt-remove', '− Remove one');
   const done = el('button', 'nt-done', 'Done');
   const robot = el('div', 'nt-robot');
   tray.type = 'button';
   tray.setAttribute('aria-label', 'Add a block');
+  remove.type = 'button';
+  remove.setAttribute('aria-label', 'Remove one block');
+  remove.disabled = true;
   done.type = 'button';
-  const act = { tray() {}, done() {} };
+  const act = { tray() {}, remove() {}, done() {} };
   tray.addEventListener('click', () => act.tray());
+  remove.addEventListener('click', () => act.remove());
   done.addEventListener('click', () => act.done());
-  controls.append(tray, done);
+  controls.append(tray, remove, done);
   stage.append(prompt, train, controls, robot);
   root.append(bar.bar, stage);
   container.append(root);
@@ -75,6 +81,7 @@ export function play(container, level, onDone, armor = 'training') {
     const showNumber = () => numeralHint(lvl) || misses >= 2;
 
     function render() {
+      remove.disabled = busy || added === 0;
       train.innerHTML = '';
       train.append(el('span', 'nt-engine', '🚂'));
       cars.forEach((n, i) => {
@@ -87,16 +94,7 @@ export function play(container, level, onDone, armor = 'training') {
           car.dataset.need = String(n);
           if (misses >= 2) car.classList.add('hint');
           car.append(el('div', 'nt-goal', showNumber() ? `Make ${n}` : '?'));
-          if (added > 0) {
-            car.append(renderStack(added, {
-              onCube: () => {
-                if (busy || life.finished || !tryTap()) return;
-                added -= 1;
-                if (added > 0) countAloud(added, life.say);
-                render();
-              },
-            }));
-          }
+          if (added > 0) car.append(renderStack(added));
         } else {
           car.classList.add('nt-gap');
           car.append(el('div', 'nt-goal', '?'));
@@ -105,6 +103,12 @@ export function play(container, level, onDone, armor = 'training') {
       });
     }
 
+    act.remove = () => {
+      if (busy || life.finished || added === 0 || !tryTap()) return;
+      added -= 1;
+      if (added > 0) countAloud(added, life.say);
+      render();
+    };
     act.tray = () => {
       if (busy || life.finished || !tryTap() || added >= TRAY_LIMIT) return;
       added += 1;

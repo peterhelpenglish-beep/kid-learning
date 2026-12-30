@@ -41,15 +41,25 @@ test('counting down starts at level 7; levels 1-3 have one gap and show the nume
     assert.equal(numeralHint(level), level <= 3);
   }
   assert.equal(gapSize(3), 1);
-  assert.equal(gapSize(10), 2);
+  assert.equal(gapSize(9), 2);
 });
 
-test('the range grows to ten, and level 10 reaches twenty', () => {
+test('the range grows to ten, and level 10 reaches twelve', () => {
   const rng = seeded(2);
   for (let level = 2; level <= 10; level += 1) assert.ok(maxNumber(level) >= maxNumber(level - 1));
   assert.equal(maxNumber(9), 10);
-  assert.equal(maxNumber(10), 20);
+  assert.equal(maxNumber(10), 12);
   let top = 0;
   for (let i = 0; i < 2000; i += 1) top = Math.max(top, ...makeRound(10, rng).cars);
-  assert.equal(top, 20);
+  assert.equal(top, 12);
+});
+
+test('a round never needs more than about twelve block taps, even at level 10', () => {
+  const rng = seeded(23);
+  for (let i = 0; i < 2000; i += 1) {
+    const { cars, missing } = makeRound(10, rng);
+    const taps = missing.reduce((sum, index) => sum + cars[index], 0);
+    assert.ok(taps <= 12, `level 10 needs ${taps} taps`);
+  }
+  assert.equal(gapSize(10), 1);
 });

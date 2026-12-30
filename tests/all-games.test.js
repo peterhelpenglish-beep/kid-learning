@@ -123,7 +123,7 @@ const solve = {
       const need = Number(one(c, 'nt-active').dataset.need);
       const have = findAll(one(c, 'nt-active'), 'block').length;
       for (let i = have; i < need; i += 1) tap(one(c, 'nt-tray'));
-      for (let i = need; i < have; i += 1) tap(findAll(one(c, 'nt-active'), 'block')[0]);
+      for (let i = need; i < have; i += 1) tap(one(c, 'nt-remove'));
       tap(one(c, 'nt-done'));
     }
   }],

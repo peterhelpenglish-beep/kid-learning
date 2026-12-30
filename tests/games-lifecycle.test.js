@@ -596,7 +596,8 @@ test('Number Train: a wrong Done never fails, blocks tap off, and two misses sho
   tapNode(findAll(container, 'nt-done')[0]);
   assert.equal(findAll(container, 'hint').length, 0);
   tapNode(findAll(container, 'nt-tray')[0]);
-  tapNode(findAll(activeCar(container), 'block')[0]);
+  assert.ok(findAll(activeCar(container), 'block').every((b) => b.tag === 'span'), 'the block display is not interactive');
+  tapNode(findAll(container, 'nt-remove')[0]);
   assert.equal(builtCount(container), wrong);
   tapNode(findAll(container, 'nt-done')[0]);
   assert.equal(findAll(container, 'hint').length, 1);
@@ -742,4 +743,30 @@ test('the next round waits for the closing sentence to finish, by its length', (
     assert.ok(spoken.length > before, `${name} moves on after the sentence`);
     handle.stop();
   }
+});
+
+test('Number Train: one large "remove one" button takes a block back, and is off when there is nothing to remove', () => {
+  const container = makeContainer();
+  numberTrain.play(container, 3, () => {});
+  const remove = findAll(container, 'nt-remove')[0];
+  assert.equal(findAll(container, 'nt-remove').length, 1);
+  assert.equal(remove.tag, 'button');
+  assert.equal(remove.attrs['aria-label'], 'Remove one block');
+  assert.equal(remove.disabled, true);
+  tapNode(findAll(container, 'nt-tray')[0]);
+  tapNode(findAll(container, 'nt-tray')[0]);
+  assert.equal(remove.disabled, false);
+  tapNode(remove);
+  assert.equal(builtCount(container), 1);
+  assert.equal(spoken[spoken.length - 1], 'one');
+  tapNode(remove);
+  assert.equal(builtCount(container), 0);
+  assert.equal(remove.disabled, true);
+});
+
+test('Number Train: styles give the remove button an 88px target and no block button remains in the car', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const css = await readFile(new URL('../styles-m2.css', import.meta.url), 'utf8');
+  assert.match(css, /\.nt-remove[^{]*\{[^}]*min-width:\s*88px[^}]*min-height:\s*88px/);
+  assert.doesNotMatch(css, /\.nt-train button\.block/);
 });
