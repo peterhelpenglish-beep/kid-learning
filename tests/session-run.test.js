@@ -100,7 +100,7 @@ test('a failing lock screen never leaves the container blank', async () => {
   restore = () => {};
   const container = { innerHTML: '', append() {} };
   await run(container, fakeStorage(), NOW, { games: makeGames([]) });
-  assert.equal(container.textContent, 'See you tomorrow!');
+  assert.equal(container.textContent, 'See you soon, explorer!');
 });
 
 test('needsRefresh is true only when the date changed and no session is running', () => {
