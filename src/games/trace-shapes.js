@@ -14,11 +14,25 @@ export function makePath(shape,samples=32) {
  if(shape==='circle')return Array.from({length:samples},(_,i)=>{
   const angle=-Math.PI/2+(i/samples)*Math.PI*2;return[50+34*Math.cos(angle),50+34*Math.sin(angle)];
  });
- const vertices=VERTICES[shape]||VERTICES.square,perEdge=Math.max(2,Math.floor(samples/vertices.length)),points=[];
- vertices.forEach((start,index)=>{
-  const end=vertices[(index+1)%vertices.length];
-  for(let i=0;i<perEdge;i++){const t=i/perEdge;points.push([start[0]+(end[0]-start[0])*t,start[1]+(end[1]-start[1])*t]);}
+ const vertices=VERTICES[shape]||VERTICES.square;
+ const edges=vertices.map((start,index)=>{
+  const end=vertices[(index+1)%vertices.length],length=distance(start,end);
+  return{start,end,length};
  });
+ const perimeter=edges.reduce((sum,edge)=>sum+edge.length,0);
+ const points=[];
+ for(let i=0;i<samples;i++){
+  let remaining=(i/samples)*perimeter,edge=edges[edges.length-1];
+  for(const candidate of edges){
+   if(remaining<=candidate.length){edge=candidate;break;}
+   remaining-=candidate.length;
+  }
+  const t=edge.length?remaining/edge.length:0;
+  points.push([
+   edge.start[0]+(edge.end[0]-edge.start[0])*t,
+   edge.start[1]+(edge.end[1]-edge.start[1])*t,
+  ]);
+ }
  return points;
 }
 export function getTraceProgress(path,progress,x,y,tolerance=13) {
