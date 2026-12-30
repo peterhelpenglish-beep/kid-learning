@@ -143,7 +143,7 @@ test('Count & Pop level rises only on every 2nd completed play', async () => {
 
 test('a single perfect Count & Pop play does not raise, the next one does', async () => {
   const storage = fakeStorage();
-  await run(makeContainer(), storage, NOW, { games: scripted([]), activities: 1 });
+  await run(makeContainer(), storage, NOW, { games: scripted([]) });
   saveState(storage, { ...loadState(storage), lastSessionDate: null, sessions: 1 });
   const levels = [];
   // Run one activity only to isolate the third visual-skill play (no level increase on odd play).
