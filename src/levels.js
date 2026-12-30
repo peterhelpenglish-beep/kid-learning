@@ -10,7 +10,8 @@ export function levelForXp(xp) {
 }
 
 export function armorForLevel(level) {
-  return ARMORS[Math.min(Math.max(level, 1), ARMORS.length) - 1];
+  const n = typeof level === 'number' && Number.isFinite(level) ? Math.floor(level) : 1;
+  return ARMORS[Math.min(Math.max(n, 1), ARMORS.length) - 1];
 }
 
 export function xpToNext(xp) {

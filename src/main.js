@@ -8,6 +8,7 @@ import { adoptExistingPlayer } from './placement.js';
 import { showFirstRun, runPlacement } from './placement-ui.js';
 import { renderRobot } from './robot.js';
 import { levelForXp, armorForLevel, xpToNext } from './levels.js';
+import { OUTFITS } from './outfits.js';
 
 const WORLDS = [
   { name: 'Leafy Valley', emoji: '🌳', detail: 'Counting, colours & little creatures', week: 'WORLD 01' },
@@ -202,17 +203,16 @@ function openDinoPanel(root, state) {
   hero.append(description);
   body.append(hero);
   const wardrobe = el('div', 'wardrobe-grid');
-  const outfits = [
-    ['training', 'Starter explorer', 1, '🧭'],
-    ['gold', 'Golden explorer', 2, '✨'],
-    ['night', 'Moon explorer', 3, '🌙'],
-    ['space', 'Space explorer', 4, '🚀'],
-    ['knight', 'Brave explorer', 5, '🛡️'],
-    ['badge', 'Star explorer', 6, '🏅'],
-  ];
-  outfits.forEach(([armor, name, unlock, symbol]) => {
-    const tile = el('div', `wardrobe-tile${level >= unlock ? ' unlocked' : ' locked'}`);
-    tile.append(el('span', 'wardrobe-symbol', symbol), el('strong', '', name), el('small', '', level >= unlock ? 'Unlocked' : `Unlock at level ${unlock}`));
+  OUTFITS.forEach((outfit) => {
+    const unlocked = level >= outfit.level;
+    const tile = el('div', `wardrobe-tile${unlocked ? ' unlocked' : ' locked'}`);
+    const picture = document.createElement('img');
+    picture.className = 'wardrobe-image';
+    picture.src = outfit.src;
+    picture.alt = '';
+    picture.draggable = false;
+    picture.setAttribute('aria-hidden', 'true');
+    tile.append(picture, el('strong', '', outfit.name), el('small', '', unlocked ? 'Unlocked' : `Unlock at level ${outfit.level}`));
     wardrobe.append(tile);
   });
   body.append(wardrobe);
