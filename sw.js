@@ -1,13 +1,15 @@
-const BUILD = '__BUILD__';
+const BUILD = 'm2';
 const PREFIX = 'dino-adventurer-';
-const CACHE = PREFIX + (BUILD.startsWith('__') ? 'dev' : BUILD);
+const CACHE = PREFIX + BUILD;
 
 const FILES = [
   './',
   'index.html',
   'styles.css',
+  'styles-m2.css',
   'manifest.webmanifest',
   'icons/icon.svg',
+  'assets/dino-explorer.webp',
   'src/main.js',
   'src/session.js',
   'src/state.js',
