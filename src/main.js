@@ -1,8 +1,29 @@
-import { runSession } from './session.js';
+import { runSession, isLockedToday } from './session.js';
+import { unlockAudio } from './speech.js';
+
+function getStorage() {
+  try {
+    const store = window.localStorage;
+    store.getItem('xk.probe');
+    return store;
+  } catch {
+    const mem = new Map();
+    return {
+      getItem: (k) => (mem.has(k) ? mem.get(k) : null),
+      setItem: (k, v) => { mem.set(k, String(v)); },
+    };
+  }
+}
 
 export function start() {
   const app = document.getElementById('app');
   app.innerHTML = '';
+  const storage = getStorage();
+
+  if (isLockedToday(storage, new Date())) {
+    runSession(app, storage, new Date());
+    return;
+  }
 
   const screen = document.createElement('div');
   screen.className = 'screen';
@@ -21,7 +42,8 @@ export function start() {
     if (started) return;
     started = true;
     app.innerHTML = '';
-    runSession(app, window.localStorage, new Date());
+    unlockAudio();
+    runSession(app, storage, new Date());
   });
 
   screen.append(title, button);
