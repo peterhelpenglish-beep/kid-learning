@@ -1,8 +1,7 @@
 const BUILD = '__BUILD__';
-const PREFIX = 'x-learning-';
+const PREFIX = 'dino-adventurer-';
 const CACHE = PREFIX + (BUILD.startsWith('__') ? 'dev' : BUILD);
 
-// Add every new app file here so it works offline.
 const FILES = [
   './',
   'index.html',
@@ -38,7 +37,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith(PREFIX) && k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => (k.startsWith('dino-adventurer-') || k.startsWith('x-learning-')) && k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
