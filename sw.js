@@ -1,4 +1,4 @@
-const BUILD = 'm2';
+const BUILD = 'm2.1';
 const PREFIX = 'dino-adventurer-';
 const CACHE = PREFIX + BUILD;
 
@@ -9,7 +9,7 @@ const FILES = [
   'styles-m2.css',
   'manifest.webmanifest',
   'icons/icon.svg',
-  'assets/dino-explorer.webp',
+  'assets/dino-art.js',
   'src/main.js',
   'src/session.js',
   'src/state.js',
