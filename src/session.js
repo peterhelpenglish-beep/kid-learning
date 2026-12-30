@@ -10,6 +10,7 @@ import { attachParentAccess } from './parent.js';
 
 export const CALM_MS = 15000;
 export const LEVEL_UP_MS = 1800;
+export const DANCE_BREAK_MS = 20000;
 export const WATCHDOG_MS = 180000;
 const ACTIVITIES = 3;
 const GAMES = {
@@ -17,16 +18,11 @@ const GAMES = {
   feedx: { key: 'feed', play: playFeedX },
 };
 
-const WORLDS = [
-  'Leafy Valley',
-  'Pebble River',
-  'Fossil Garden',
-  'Rainbow Sky Island',
-];
+const WORLDS = ['Leafy Valley', 'Pebble River', 'Fossil Garden', 'Rainbow Sky Island'];
 
-export function worldForXp(xp) {
-  const sessions = Math.floor(Math.max(0, Number(xp) || 0) / 30);
-  return WORLDS[Math.min(3, Math.floor(sessions / 21))];
+export function worldForSessions(sessions) {
+  const completed = Number.isFinite(Number(sessions)) ? Math.max(0, Math.floor(Number(sessions))) : 0;
+  return WORLDS[Math.min(3, Math.floor(completed / 15))];
 }
 
 export function planSession(state) {
@@ -69,7 +65,7 @@ export function isLockedToday(storage, now) {
   return isLocked(loadState(storage), isoDateLocal(now));
 }
 
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, Math.max(0, ms)));
 
 function robotBox(state, className) {
   const box = el('div', className);
@@ -96,11 +92,33 @@ async function showLevelUp(container, state, ms) {
   const screen = el('div', 'screen levelup');
   screen.append(el('h1', 'title', 'A new explorer outfit!'));
   screen.append(robotBox(state, 'robot-big pop'));
-  screen.append(el('p', 'locked-hint', 'Dino found a new outfit. You can choose it next time!'));
+  screen.append(el('p', 'locked-hint', 'Dino has a new explorer look. Wonderful discoveries take little steps.'));
   container.innerHTML = '';
   container.append(screen);
   say('A new explorer outfit!');
   await sleep(ms);
+}
+
+async function showDanceBreak(container, state, ms) {
+  if (ms <= 0) return;
+  const screen = el('div', 'screen dance-break');
+  screen.append(el('h1', 'title', 'Wiggle with Dino!'));
+  screen.append(robotBox(state, 'dance-dino'));
+  const cue = el('p', 'dance-cue', '');
+  screen.append(cue);
+  container.innerHTML = '';
+  const steps = [
+    { text: 'Stretch up high', voice: 'Stretch up high!' },
+    { text: 'Wiggle side to side', voice: 'Wiggle side to side!' },
+    { text: 'Clap your hands softly', voice: 'Clap your hands softly!' },
+    { text: 'Take a little bow', voice: 'Take a little bow!' },
+  ];
+  const each = ms / steps.length;
+  for (const step of steps) {
+    cue.textContent = step.text;
+    say(step.voice);
+    await sleep(each);
+  }
 }
 
 async function showCalm(container, ms) {
@@ -161,6 +179,7 @@ export function runSession(container, storage, now, options = {}) {
   running = true;
   const calmMs = Number.isFinite(options.calmMs) ? options.calmMs : CALM_MS;
   const levelUpMs = Number.isFinite(options.levelUpMs) ? options.levelUpMs : LEVEL_UP_MS;
+  const danceBreakMs = Number.isFinite(options.danceBreakMs) ? options.danceBreakMs : DANCE_BREAK_MS;
   const watchdogMs = Number.isFinite(options.watchdogMs) ? options.watchdogMs : WATCHDOG_MS;
   const games = options.games || GAMES;
   (async () => {
@@ -181,6 +200,7 @@ export function runSession(container, storage, now, options = {}) {
       state = addStars(state, stars);
       state = { ...state, ...updateDifficulty(state, key, result), todayProgress: { date, done: i + 1 } };
       saveState(storage, state);
+      if (i < ACTIVITIES - 1) await showDanceBreak(container, state, danceBreakMs);
     }
     state = { ...completeSession(state, date), todayProgress: null };
     saveState(storage, state);
