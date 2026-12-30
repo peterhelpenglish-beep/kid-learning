@@ -10,7 +10,7 @@ test('each explorer outfit renders a friendly dinosaur svg', () => {
     assert.ok(svg.startsWith('<svg'));
     assert.ok(svg.includes(`data-armor="${armor}"`));
     assert.ok(svg.includes('friendly explorer'));
-    assert.ok(svg.includes('#7BBC84'));
+    assert.ok(svg.includes('#356B4D'));
   });
 });
 
