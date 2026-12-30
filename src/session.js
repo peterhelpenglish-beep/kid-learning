@@ -45,10 +45,10 @@ export const GAMES = {
 };
 // Only these two games steer the stored count/feed levels (placement and parent levels); the others just report.
 const ADAPTIVE = new Set(['countpop', 'feedx']);
-const WORLD_GAMES = [
+export const WORLD_GAMES = [
   ['countpop','feedx','memory','colours','moreLess','numberTrain'],
   ['countpop','feedx','takeAway','numberTrain','letters','firstSounds'],
-  ['memory','shapes','patterns','traceShapes','traceGlyphs'],
+  ['letters','firstSounds','shapes','patterns','traceGlyphs','traceShapes'],
   ['wordBuilder','wordProblem','letters','takeAway','traceGlyphs','patterns'],
 ];
 export const GAME_INFO = {

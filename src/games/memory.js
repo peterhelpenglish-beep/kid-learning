@@ -3,7 +3,7 @@ import { say, cancelSpeech } from '../speech.js';
 import { renderRobot } from '../robot.js';
 import { ROUNDS,randInt,createTapLock,el,createStarBar,chime,showStarBurst,createLifecycle } from './common.js';
 
-const ICONS=['🍃','🪨','🌼','🍄','🦋','🐞','🐚','⭐','🪺','🦕'];
+const ICONS=['🍃','🪨','🌼','🍄','🦋','🐞','🐚','⭐','🥚','🦕'];
 
 export function makeCards(level,rng) {
  const pairs=Math.min(6,2+Math.floor((level-1)/2));

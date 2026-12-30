@@ -148,7 +148,7 @@ test('the newer games never change the count or feed levels, however the child d
   const retries = { correct: 0, total: 6, stars: 6 };
   await run(makeContainer(), storage, NOW, { games: scripted([retries, retries, retries], levels) });
   const state = loadState(storage);
-  assert.deepEqual(planSession({ sessions: 30 }), ['memory', 'shapes', 'patterns']);
+  assert.deepEqual(planSession({ sessions: 30 }), ['letters', 'firstSounds', 'shapes']);
   assert.deepEqual(state.difficulty, { count: 4, feed: 4 });
   assert.equal(state.countPlays, 3);
   assert.equal(state.stars, 18);

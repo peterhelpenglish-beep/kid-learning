@@ -128,7 +128,7 @@ test('first sounds cover A-Z with a picture each and grow with level',()=>{
  assert.ok([...targetsAt(firstSounds,2)].every(l=>l<='F'));
  for(let seed=1;seed<=300;seed++){
   const r=firstSounds.makeRound(10,seeded(seed));
-  assert.equal(r.item[1][0].toUpperCase(),r.item[2]);
+  assert.equal(r.item[3]==='ends'?r.item[1].slice(-1).toUpperCase():r.item[1][0].toUpperCase(),r.item[2]);
   assert.ok(r.options.includes(r.item[2]));
   assert.equal(new Set(r.options).size,r.options.length);
  }

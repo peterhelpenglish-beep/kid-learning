@@ -10,7 +10,7 @@ const NOW = new Date(2026, 11, 30, 10, 0);
 const DATE = '2026-12-30';
 const PATTERNS = ['🍃🌼🍃🌼🍃🌼', '🔴🔵🔵🔴🔵🔵', '⭐⭐🌙⭐⭐🌙', '🍎🍌🍇🍎🍌🍇', '🦕🦖🦕🦖🦕🦖', '🐚🪨🌊🐚🪨🌊'].map((p) => [...p]);
 const WORDS = { '🐱': 'CAT', '🐶': 'DOG', '☀️': 'SUN', '🎩': 'HAT', '🚌': 'BUS', '🖊️': 'PEN', '☕': 'CUP', '🐷': 'PIG', '🛏️': 'BED', '🗺️': 'MAP', '🦊': 'FOX', '🦇': 'BAT' };
-const INITIAL = Object.fromEntries(Array.from('ABCDEFGHIJKLMNOPQRSTUVWXYZ', (l, i) => [['🍎', '⚽', '🐱', '🐶', '🥚', '🐟', '🦒', '🎩', '🍦', '🧃', '🪁', '🦁', '🌙', '👃', '🐙', '🐷', '👸', '🌈', '☀️', '🌳', '☂️', '🚐', '💧', '🩻', '🪀', '🦓'][i], l]));
+const INITIAL = Object.fromEntries(Array.from('ABCDEFGHIJKLMNOPQRSTUVWXYZ', (l, i) => [['🍎', '⚽', '🐱', '🐶', '🥚', '🐟', '🦒', '🎩', '🍦', '🧃', '🪁', '🦁', '🌙', '👃', '🐙', '🐷', '👸', '🌈', '☀️', '🌳', '☂️', '🚐', '💧', '📦', '🪀', '🦓'][i], l]));
 
 let restore;
 beforeEach(() => {

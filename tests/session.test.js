@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { planSession,isLocked,isoDateLocal,nextDifficulty,GAMES,GAME_INFO,missionFor } from '../src/session.js';
+import { WORLD_GAMES,planSession,isLocked,isoDateLocal,nextDifficulty,GAMES,GAME_INFO,missionFor } from '../src/session.js';
 
 const IDS=Object.keys(GAMES);
 
@@ -27,7 +27,7 @@ test('each world has a distinct set of learning activity types',()=>{
  worlds.forEach(set=>assert.ok(set.size>=2));
  assert.equal(planSession({sessions:0})[0],'countpop');
  assert.equal(planSession({sessions:15})[0],'countpop');
- assert.equal(planSession({sessions:30})[0],'memory');
+ assert.equal(planSession({sessions:30})[0],'letters');
  assert.equal(planSession({sessions:45})[0],'wordBuilder');
 });
 
@@ -59,4 +59,24 @@ test('every game has a mission card and the home mission follows today\'s plan',
   assert.deepEqual(missionFor({sessions}),plan.map(id=>GAME_INFO[id]));
  }
  Object.values(GAME_INFO).forEach(g=>{assert.ok(g.icon&&g.name&&g.detail)});
+});
+
+test('world pools match the roadmap and every game is reachable once per world, never twice in one session',()=>{
+ assert.deepEqual(WORLD_GAMES,[
+  ['countpop','feedx','memory','colours','moreLess','numberTrain'],
+  ['countpop','feedx','takeAway','numberTrain','letters','firstSounds'],
+  ['letters','firstSounds','shapes','patterns','traceGlyphs','traceShapes'],
+  ['wordBuilder','wordProblem','letters','takeAway','traceGlyphs','patterns'],
+ ]);
+ WORLD_GAMES.forEach((pool,world)=>{
+  const seen=new Set();
+  for(let s=world*15;s<world*15+15;s++){
+   const plan=planSession({sessions:s});
+   assert.equal(new Set(plan).size,3);
+   plan.forEach(id=>{assert.ok(pool.includes(id));seen.add(id)});
+  }
+  assert.deepEqual([...seen].sort(),[...pool].sort());
+ });
+ const used=new Set(WORLD_GAMES.flat());
+ assert.deepEqual([...used].sort(),Object.keys(GAMES).sort());
 });

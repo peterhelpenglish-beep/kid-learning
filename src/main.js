@@ -225,7 +225,7 @@ function openStickerPanel(root, state) {
   const stickers = [
     ['🦋', 'Butterfly', 2], ['🍎', 'Apple', 4], ['🐚', 'Shell', 6], ['🌼', 'Flower', 8],
     ['🦕', 'Dino friend', 10], ['🐞', 'Ladybug', 12], ['💎', 'Gem', 14], ['🌈', 'Rainbow', 16],
-    ['🪨', 'Shiny pebble', 18], ['🦴', 'Fossil', 20], ['🪺', 'Egg', 22], ['⭐', 'Golden star', 24],
+    ['🪨', 'Shiny pebble', 18], ['🦴', 'Fossil', 20], ['🥚', 'Egg', 22], ['⭐', 'Golden star', 24],
   ];
   const grid = el('div', 'sticker-grid');
   stickers.forEach(([icon, name, unlock]) => {
