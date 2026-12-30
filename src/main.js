@@ -6,6 +6,20 @@ import { attachParentAccess, openParentForm } from './parent.js';
 import { loadState } from './state.js';
 import { adoptExistingPlayer } from './placement.js';
 import { showFirstRun, runPlacement } from './placement-ui.js';
+import { renderRobot } from './robot.js';
+import { levelForXp, armorForLevel } from './levels.js';
+
+const WORLDS = [
+  { name: 'Leafy Valley', emoji: '🌿', detail: 'Count, colours & little creatures' },
+  { name: 'Pebble River', emoji: '💧', detail: 'Numbers, adding & first letters' },
+  { name: 'Fossil Garden', emoji: '🦕', detail: 'ABC sounds, shapes & patterns' },
+  { name: 'Rainbow Sky Island', emoji: '🌈', detail: 'Little words & big discoveries' },
+];
+
+export function worldIndexForSessions(sessions) {
+  const completed = Number.isFinite(Number(sessions)) ? Math.max(0, Math.floor(Number(sessions))) : 0;
+  return Math.min(WORLDS.length - 1, Math.floor(completed / 15));
+}
 
 export function getStorage(win = globalThis.window) {
   try {
@@ -66,8 +80,36 @@ function restart() {
   start();
 }
 
-function dinoMarkup(className = 'dino-mark') {
-  return '<div class="' + className + '"><svg viewBox="0 0 200 246" aria-hidden="true"><ellipse cx="100" cy="178" rx="66" ry="57" fill="#7BBC84"/><ellipse cx="100" cy="104" rx="72" ry="64" fill="#81C68A" stroke="#356B4D" stroke-width="4"/><path d="M42 59L59 27 78 63M78 49L101 15 119 60M119 58L143 30 151 76" fill="#EAB66B" stroke="#356B4D" stroke-width="4"/><ellipse cx="74" cy="98" rx="11" ry="14" fill="#fff"/><ellipse cx="122" cy="98" rx="11" ry="14" fill="#fff"/><circle cx="77" cy="102" r="5" fill="#263D36"/><circle cx="125" cy="102" r="5" fill="#263D36"/><path d="M91 126Q105 136 119 125" fill="none" stroke="#356B4D" stroke-width="4" stroke-linecap="round"/></svg></div>';
+function renderWorldMap(state) {
+  const activeIndex = worldIndexForSessions(state.sessions);
+  const map = document.createElement('section');
+  map.className = 'world-map';
+  map.setAttribute('aria-label', 'Dino’s exploration map');
+
+  const heading = document.createElement('div');
+  heading.className = 'map-heading';
+  heading.textContent = 'Dino’s world';
+
+  const route = document.createElement('div');
+  route.className = 'world-route';
+  WORLDS.forEach((world, index) => {
+    const card = document.createElement('div');
+    card.className = 'world-card' + (index === activeIndex ? ' current' : index < activeIndex ? ' visited' : ' ahead');
+    const marker = document.createElement('div');
+    marker.className = 'world-marker';
+    marker.textContent = world.emoji;
+    const name = document.createElement('div');
+    name.className = 'world-name';
+    name.textContent = world.name;
+    const detail = document.createElement('div');
+    detail.className = 'world-detail';
+    detail.textContent = index === activeIndex ? 'Today’s adventure' : index < activeIndex ? 'Explored together' : 'Waiting to be discovered';
+    card.append(marker, name, detail);
+    route.append(card);
+  });
+
+  map.append(heading, route);
+  return map;
 }
 
 export function start() {
@@ -101,16 +143,30 @@ export function start() {
   }
 
   const state = loadState(storage);
+  const level = levelForXp(state.xp);
   const screen = document.createElement('div');
   screen.className = 'screen home-screen';
+
   const identity = document.createElement('div');
-  identity.className = 'brand';
-  identity.innerHTML = dinoMarkup() + '<div><h1 class="title">Dino Adventurer</h1><p class="subtitle">Little steps, big discoveries!</p></div>';
+  identity.className = 'home-hero';
+  const mascot = document.createElement('div');
+  mascot.className = 'home-dino';
+  mascot.innerHTML = renderRobot(armorForLevel(level));
+  const copy = document.createElement('div');
+  copy.className = 'home-copy';
+  const title = document.createElement('h1');
+  title.className = 'title';
+  title.textContent = 'Dino Adventurer';
+  const subtitle = document.createElement('p');
+  subtitle.className = 'subtitle';
+  subtitle.textContent = 'Little steps, big discoveries!';
+  copy.append(title, subtitle);
+  identity.append(mascot, copy);
   attachParentAccess(identity, app, storage, restart);
 
-  const progress = document.createElement('p');
-  progress.className = 'subtitle';
-  progress.textContent = '★ ' + state.stars + '  ·  Explorer level ' + (Math.floor(state.xp / 30) + 1);
+  const progress = document.createElement('div');
+  progress.className = 'explorer-progress';
+  progress.textContent = '★ ' + state.stars + '  ·  Explorer level ' + level;
 
   const button = document.createElement('button');
   button.className = 'btn';
@@ -125,7 +181,8 @@ export function start() {
     unlockAudio();
     runSession(app, storage, new Date(), { onDone, onChange: restart });
   });
-  screen.append(identity, progress, button);
+
+  screen.append(identity, renderWorldMap(state), progress, button);
   app.append(screen);
 }
 
