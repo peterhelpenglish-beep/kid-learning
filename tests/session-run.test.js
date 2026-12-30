@@ -17,17 +17,19 @@ const NOW = new Date(2026, 11, 30, 10, 0);
 const DATE = '2026-12-30';
 
 function makeGames(calls, { failOn = -1, stars = 2 } = {}) {
-  const make = (key) => ({
+  const keys = {
+    countpop:'count',feedx:'feed',memory:'count',shapes:'feed',colours:'count',
+    letters:'count',firstSounds:'feed',patterns:'count',wordBuilder:'feed',traceShapes:'count',
+  };
+  return Object.fromEntries(Object.entries(keys).map(([id,key]) => [id, {
     key,
-    play(container, level, onDone) {
-      const index = calls.length;
-      calls.push(key);
-      if (index === failOn) throw new Error('interrupted');
-      queueMicrotask(() => onDone({ correct: stars, total: 3, stars }));
-      return { stop() { return { correct: 0, total: 0, stars: 0 }; } };
+    play(container,level,onDone) {
+      const index=calls.length;calls.push(id);
+      if(index===failOn)throw new Error('interrupted');
+      queueMicrotask(()=>onDone({correct:stars,total:3,stars}));
+      return{stop(){return{correct:0,total:0,stars:0}}};
     },
-  });
-  return { countpop: make('count'), feedx: make('feed') };
+  }]));
 }
 
 function run(container, storage, now, options) {
@@ -53,7 +55,7 @@ test('an interrupted session resumes at the next activity without re-awarding st
   assert.equal(state.lastSessionDate, DATE);
   assert.equal(state.todayProgress, null);
   const plan = planSession({ sessions: 0 });
-  assert.deepEqual(calls.slice(2), plan.slice(1).map((id) => (id === 'countpop' ? 'count' : 'feed')));
+  assert.deepEqual(calls.slice(2), plan.slice(1));
 });
 
 test('resume with done = 2 plays only the last activity', async () => {
@@ -113,25 +115,24 @@ test('needsRefresh is true only when the date changed and no session is running'
 const perfect = { correct: 6, total: 6, stars: 6 };
 
 function scripted(results, levels = [], armors = []) {
-  let i = 0;
-  const make = (key) => ({
+  let i=0;
+  const keys={countpop:'count',feedx:'feed',memory:'count',shapes:'feed',colours:'count',
+    letters:'count',firstSounds:'feed',patterns:'count',wordBuilder:'feed',traceShapes:'count'};
+  return Object.fromEntries(Object.entries(keys).map(([id,key])=>[id,{
     key,
-    play(container, level, onDone, armor) {
-      levels.push([key, level]);
-      armors.push(armor);
-      const r = results[i] || perfect;
-      i += 1;
-      queueMicrotask(() => onDone(r));
-      return { stop() { return { correct: 0, total: 0, stars: 0 }; } };
+    play(container,level,onDone,armor){
+      levels.push([key,level]);armors.push(armor);
+      const r=results[i]||perfect;i++;
+      queueMicrotask(()=>onDone(r));
+      return{stop(){return{correct:0,total:0,stars:0}}};
     },
-  });
-  return { countpop: make('count'), feedx: make('feed') };
+  }]));
 }
 
 test('Count & Pop level rises only on every 2nd completed play', async () => {
   const storage = fakeStorage();
   const levels = [];
-  await run(makeContainer(), storage, NOW, { games: scripted([], levels) });
+  await run(makeContainer(), storage, NOW, { games: scripted([], levels), activities: 1 });
   const state = loadState(storage);
   // plan for session 0 is count, feed, count: two completed Count & Pop plays
   assert.deepEqual(levels.filter(([k]) => k === 'count').map(([, l]) => l), [1, 1]);
@@ -142,7 +143,7 @@ test('Count & Pop level rises only on every 2nd completed play', async () => {
 
 test('a single perfect Count & Pop play does not raise, the next one does', async () => {
   const storage = fakeStorage();
-  await run(makeContainer(), storage, NOW, { games: scripted([]) });
+  await run(makeContainer(), storage, NOW, { games: scripted([]), activities: 1 });
   saveState(storage, { ...loadState(storage), lastSessionDate: null, sessions: 1 });
   const levels = [];
   // odd session: feed, count, feed, so one Count & Pop play (counter 2 -> 3)
@@ -151,7 +152,7 @@ test('a single perfect Count & Pop play does not raise, the next one does', asyn
   assert.equal(state.countPlays, 3);
   assert.equal(state.difficulty.count, 2);
   saveState(storage, { ...state, lastSessionDate: null, sessions: 1 });
-  await run(makeContainer(), storage, NOW, { games: scripted([]) });
+  await run(makeContainer(), storage, NOW, { games: scripted([]), activities: 1 });
   assert.equal(loadState(storage).countPlays, 4);
   assert.equal(loadState(storage).difficulty.count, 3);
 });
