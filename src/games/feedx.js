@@ -6,6 +6,7 @@ import {
 } from './common.js';
 
 const DRAG_START_PX = 12;
+const FRUITS = ['🍎', '🍐', '🍊', '🍌', '🍓', '🍑'];
 
 export function maxSum(level) {
   return level >= 6 ? 10 : Math.min(10, 3 + level);
@@ -96,10 +97,13 @@ export function play(container, level, onDone, armor = 'training') {
       }
     }
 
-    choices.forEach((value) => {
-      const token = el('button', 'token', String(value));
+    choices.forEach((value, index) => {
+      const token = el('button', 'token');
       token.type = 'button';
       token.dataset.value = String(value);
+      token.setAttribute('aria-label', `Feed Dino with ${value}`);
+      token.append(el('span', 'token-fruit', FRUITS[(round + index) % FRUITS.length]));
+      token.append(el('span', 'token-value', String(value)));
       attachDrag(token, robot, () => submit(token, value));
       tokens.push(token);
       tray.append(token);
