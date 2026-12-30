@@ -39,6 +39,16 @@ test('Shape Hunt always includes at least one target and only displayed shapes',
  });
 });
 
+test('Shape Hunt always includes a piece that is not the target, even when the dice only pick the target',()=>{
+ LEVELS.forEach(level=>{
+  [()=>0,()=>0.999,seeded(level)].forEach(rng=>{
+   const r=shapes.makeRound(level,rng);
+   assert.ok(r.pieces.some(p=>p.shape!==r.target.shape),`level ${level}`);
+   assert.ok(r.targetCount>=1);
+  });
+ });
+});
+
 test('Colour Quest always includes a target piece',()=>{
  LEVELS.forEach(level=>{
   const r=colours.makeRound(level,seeded(level+20));
@@ -55,6 +65,73 @@ test('letter choices are unique and always include the displayed answer',()=>{
   assert.equal(new Set(r.options).size,r.options.length);
   assert.ok(r.options.length>=2);
  });
+});
+
+const ALPHABET=[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
+const LETTER_WORDS={A:'Apple',B:'Ball',C:'Cat',D:'Dog',E:'Egg',F:'Fish',G:'Goat',H:'Hat',I:'Ice',J:'Jam',K:'Kite',L:'Lion',M:'Moon',N:'Nest',O:'Orange',P:'Pig',Q:'Queen',R:'Rain',S:'Sun',T:'Tree',U:'Umbrella',V:'Van',W:'Water',X:'Xylophone',Y:'Yellow',Z:'Zebra'};
+const upperOf=r=>r.target.toUpperCase();
+function targetsAt(mod,level){
+ const seen=new Set();
+ for(let seed=1;seed<=400;seed++){const r=mod.makeRound(level,seeded(seed*31+level));seen.add(mod===letters?upperOf(r):r.item[2])}
+ return seen;
+}
+
+test('letters pool grows with level: A-F early, A-M mid, all 26 at level 10',()=>{
+ const early=targetsAt(letters,2),mid=targetsAt(letters,5),all=targetsAt(letters,10);
+ assert.ok([...early].every(l=>l<='F'));
+ assert.ok([...mid].every(l=>l<='M'));
+ assert.ok([...mid].some(l=>l>'F'));
+ assert.deepEqual([...all].sort(),ALPHABET);
+});
+
+test('every letter has its word and rounds report it',()=>{
+ for(let seed=1;seed<=300;seed++){
+  const r=letters.makeRound(10,seeded(seed));
+  assert.equal(r.word,LETTER_WORDS[upperOf(r)]);
+ }
+});
+
+test('case rounds start at level 6 and ask for the other case of the shown letter',()=>{
+ for(let level=1;level<=5;level++)for(let seed=1;seed<=60;seed++){
+  const r=letters.makeRound(level,seeded(seed+level*100));
+  assert.equal(r.target,r.target.toUpperCase());
+  assert.equal(r.shown,r.target);
+ }
+ let upToLow=0,lowToUp=0;
+ for(let level=6;level<=10;level++)for(let seed=1;seed<=200;seed++){
+  const r=letters.makeRound(level,seeded(seed+level*1000));
+  if(r.shown===r.target)continue;
+  assert.equal(r.shown.toLowerCase(),r.target.toLowerCase());
+  assert.ok(r.options.includes(r.target));
+  const wantLower=r.shown===r.shown.toUpperCase();
+  if(wantLower)upToLow++;else lowToUp++;
+  r.options.forEach(o=>assert.equal(o===o.toLowerCase(),wantLower));
+ }
+ assert.ok(upToLow>0&&lowToUp>0);
+});
+
+test('b/d/p/q are never offered together before level 9',()=>{
+ const confusable=o=>'bdpq'.includes(o.toLowerCase());
+ let together=false;
+ for(let level=1;level<=10;level++)for(let seed=1;seed<=300;seed++){
+  const r=letters.makeRound(level,seeded(seed*7+level));
+  assert.equal(new Set(r.options).size,r.options.length);
+  assert.ok(r.options.includes(r.target));
+  if(r.options.filter(confusable).length>1){assert.ok(level>=9);together=true}
+ }
+ assert.ok(together);
+});
+
+test('first sounds cover A-Z with a picture each and grow with level',()=>{
+ const all=targetsAt(firstSounds,10);
+ assert.deepEqual([...all].sort(),ALPHABET);
+ assert.ok([...targetsAt(firstSounds,2)].every(l=>l<='F'));
+ for(let seed=1;seed<=300;seed++){
+  const r=firstSounds.makeRound(10,seeded(seed));
+  assert.equal(r.item[3]==='ends'?r.item[1].slice(-1).toUpperCase():r.item[1][0].toUpperCase(),r.item[2]);
+  assert.ok(r.options.includes(r.item[2]));
+  assert.equal(new Set(r.options).size,r.options.length);
+ }
 });
 
 test('first-sound choices include the correct initial letter',()=>{

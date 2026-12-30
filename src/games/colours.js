@@ -1,7 +1,7 @@
 import { createTracker } from '../difficulty.js';
 import { say,cancelSpeech } from '../speech.js';
 import { renderRobot } from '../robot.js';
-import { ROUNDS,randInt,createTapLock,el,createStarBar,chime,showStarBurst,createLifecycle } from './common.js';
+import { ROUNDS,randInt,createTapLock,el,createStarBar,chime,showStarBurst,createLifecycle,closingDelay } from './common.js';
 
 const COLOURS=[
  {name:'red',hex:'#ef756c',emoji:'🔴'},{name:'blue',hex:'#66b9e9',emoji:'🔵'},
@@ -37,11 +37,11 @@ export function play(container,level,onDone,armor='training') {
     if(busy||b.disabled||!lock())return;
     if(p.name===data.target.name) {
      b.disabled=true;b.classList.add('found');remaining--;
-     say(remaining===0?'You found every colour!':'Yes, that is '+p.name+'.');
+     const spoken=remaining===0?'You found every colour!':'Yes, that is '+p.name+'.';say(spoken);
      if(remaining===0) {
       busy=true;tracker.record(true);stars++;if(!slipped)correct++;round++;bar.fill(stars);chime();showStarBurst(stage);
       dino.innerHTML=renderRobot(armor,'correct');
-      life.later(()=>round>=ROUNDS?finish():startRound(),950);
+      life.later(()=>round>=ROUNDS?finish():startRound(),closingDelay(spoken));
      }
     } else {
      slipped=true;tracker.record(false);b.classList.add('wrong');say('Look for '+data.target.name+'.');

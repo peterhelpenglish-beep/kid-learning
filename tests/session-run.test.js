@@ -1,6 +1,7 @@
 import { test, beforeEach, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
-import { runSession, planSession, needsRefresh } from '../src/session.js';
+import { runSession, planSession, needsRefresh, isLockedToday, WORLD_GAMES } from '../src/session.js';
+import { setUnlockAll } from '../src/config.js';
 import { loadState, saveState } from '../src/state.js';
 import { installFakeDom, makeContainer, findAll } from './helpers/fake-dom.js';
 
@@ -10,8 +11,8 @@ const fakeStorage = (init) => {
 };
 
 let restore;
-beforeEach(() => { restore = installFakeDom(); });
-afterEach(() => { restore(); });
+beforeEach(() => { restore = installFakeDom(); setUnlockAll(false); });
+afterEach(() => { restore(); setUnlockAll(true); });
 
 const NOW = new Date(2026, 11, 30, 10, 0);
 const DATE = '2026-12-30';
@@ -19,7 +20,7 @@ const DATE = '2026-12-30';
 function makeGames(calls, { failOn = -1, stars = 2 } = {}) {
   const keys = {
     countpop:'count',feedx:'feed',memory:'count',shapes:'feed',colours:'count',
-    letters:'count',firstSounds:'feed',patterns:'count',wordBuilder:'feed',traceShapes:'count',
+    letters:'count',firstSounds:'feed',patterns:'count',wordBuilder:'feed',traceShapes:'count',traceGlyphs:'count',takeAway:'feed',moreLess:'count',numberTrain:'count',wordProblem:'feed',
   };
   return Object.fromEntries(Object.entries(keys).map(([id,key]) => [id, {
     key,
@@ -117,7 +118,7 @@ const perfect = { correct: 6, total: 6, stars: 6 };
 function scripted(results, levels = [], armors = []) {
   let i=0;
   const keys={countpop:'count',feedx:'feed',memory:'count',shapes:'feed',colours:'count',
-    letters:'count',firstSounds:'feed',patterns:'count',wordBuilder:'feed',traceShapes:'count'};
+    letters:'count',firstSounds:'feed',patterns:'count',wordBuilder:'feed',traceShapes:'count',traceGlyphs:'count'};
   return Object.fromEntries(Object.entries(keys).map(([id,key])=>[id,{
     key,
     play(container,level,onDone,armor){
@@ -148,7 +149,7 @@ test('the newer games never change the count or feed levels, however the child d
   const retries = { correct: 0, total: 6, stars: 6 };
   await run(makeContainer(), storage, NOW, { games: scripted([retries, retries, retries], levels) });
   const state = loadState(storage);
-  assert.deepEqual(planSession({ sessions: 30 }), ['memory', 'shapes', 'patterns']);
+  assert.deepEqual(planSession({ sessions: 30 }), ['letters', 'firstSounds', 'shapes']);
   assert.deepEqual(state.difficulty, { count: 4, feed: 4 });
   assert.equal(state.countPlays, 3);
   assert.equal(state.stars, 18);
@@ -250,4 +251,45 @@ test('the locked screen passes onChange to the parent form so redo re-renders', 
   } finally {
     mock.timers.reset();
   }
+});
+
+test('unlock-all mode lets a finished day be played again and returns home instead of the lock screen', async () => {
+  setUnlockAll(true);
+  const storage = fakeStorage();
+  const calls = [];
+  let changed = 0;
+  await run(makeContainer(), storage, NOW, { games: makeGames(calls), onChange: () => { changed += 1; } });
+  assert.equal(loadState(storage).lastSessionDate, DATE);
+  assert.equal(isLockedToday(storage, NOW), false);
+  assert.equal(changed, 1);
+  const container = makeContainer();
+  await run(container, storage, NOW, { games: makeGames(calls), onChange: () => { changed += 1; } });
+  assert.equal(calls.length, 6);
+  assert.equal(loadState(storage).sessions, 2);
+  assert.equal(findAll(container, 'locked').length, 0);
+});
+
+test('without unlock-all a finished day stays locked', async () => {
+  const storage = fakeStorage();
+  const calls = [];
+  await run(makeContainer(), storage, NOW, { games: makeGames(calls) });
+  assert.equal(isLockedToday(storage, NOW), true);
+  const container = makeContainer();
+  runSession(container, storage, NOW, { games: makeGames(calls) });
+  assert.equal(calls.length, 3);
+  assert.equal(findAll(container, 'locked').length, 1);
+});
+
+test('a chosen world plays that world even when it is not the current one', async () => {
+  setUnlockAll(true);
+  [0, 1, 2, 3].forEach((world) => {
+    const plan = planSession({ sessions: 0 }, world);
+    assert.equal(plan.length, 3);
+    plan.forEach((id) => assert.ok(WORLD_GAMES[world].includes(id), `${id} in world ${world}`));
+  });
+  assert.deepEqual(planSession({ sessions: 0 }, undefined), planSession({ sessions: 0 }));
+  const storage = fakeStorage();
+  const calls = [];
+  await run(makeContainer(), storage, NOW, { games: makeGames(calls), world: 3, onChange() {} });
+  assert.deepEqual(calls, planSession({ sessions: 0 }, 3));
 });

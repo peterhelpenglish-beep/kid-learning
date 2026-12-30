@@ -12,9 +12,15 @@ import { play as playFirstSounds } from './games/first-sounds.js';
 import { play as playPatterns } from './games/patterns.js';
 import { play as playWordBuilder } from './games/word-builder.js';
 import { play as playTraceShapes } from './games/trace-shapes.js';
+import { play as playTraceGlyphs } from './games/trace-glyphs.js';
+import { play as playTakeAway } from './games/take-away.js';
+import { play as playMoreLess } from './games/more-less.js';
+import { play as playNumberTrain } from './games/number-train.js';
+import { play as playWordProblem } from './games/word-problem.js';
 import { el } from './games/common.js';
 import { enqueue } from './sync.js';
 import { attachParentAccess } from './parent.js';
+import { isUnlockAll } from './config.js';
 
 export const CALM_MS = 15000;
 export const LEVEL_UP_MS = 1800;
@@ -32,18 +38,23 @@ export const GAMES = {
   patterns: { key: 'count', play: playPatterns },
   wordBuilder: { key: 'feed', play: playWordBuilder },
   traceShapes: { key: 'count', play: playTraceShapes },
+  traceGlyphs: { key: 'count', play: playTraceGlyphs },
+  takeAway: { key: 'feed', play: playTakeAway },
+  moreLess: { key: 'count', play: playMoreLess },
+  numberTrain: { key: 'count', play: playNumberTrain },
+  wordProblem: { key: 'feed', play: playWordProblem },
 };
 // Only these two games steer the stored count/feed levels (placement and parent levels); the others just report.
 const ADAPTIVE = new Set(['countpop', 'feedx']);
-const WORLD_GAMES = [
-  ['countpop','feedx','memory','colours'],
-  ['countpop','feedx','letters','firstSounds'],
-  ['memory','shapes','patterns','traceShapes'],
-  ['letters','firstSounds','wordBuilder','patterns'],
+export const WORLD_GAMES = [
+  ['countpop','feedx','memory','colours','moreLess','numberTrain'],
+  ['countpop','feedx','takeAway','numberTrain','letters','firstSounds'],
+  ['letters','firstSounds','shapes','patterns','traceGlyphs','traceShapes'],
+  ['wordBuilder','wordProblem','letters','takeAway','traceGlyphs','patterns'],
 ];
 export const GAME_INFO = {
-  countpop: { icon: '🔢', name: 'Count & Pop', detail: 'Find and count dino eggs' },
-  feedx: { icon: '🍎', name: 'Feed Dino', detail: 'Help Dino with little sums' },
+  countpop: { icon: '🔢', name: 'Count & Pop', detail: 'Build the number' },
+  feedx: { icon: '🍎', name: 'Feed Dino', detail: 'Join and split blocks' },
   memory: { icon: '🃏', name: 'Memory Match', detail: 'Find the matching pairs' },
   shapes: { icon: '🔺', name: 'Shape Hunt', detail: 'Spot the shapes' },
   colours: { icon: '🎨', name: 'Colour Quest', detail: 'Find the colours' },
@@ -52,6 +63,11 @@ export const GAME_INFO = {
   patterns: { icon: '🧩', name: 'Pattern Path', detail: 'What comes next?' },
   wordBuilder: { icon: '🧱', name: 'Word Builder', detail: 'Build little words' },
   traceShapes: { icon: '✏️', name: 'Trace Shapes', detail: 'Trace along the dots' },
+  traceGlyphs: { icon: '🔡', name: 'Trace Letters', detail: 'Trace numbers and letters' },
+  takeAway: { icon: '🦖', name: 'Dino Eats Blocks', detail: 'Take blocks away' },
+  moreLess: { icon: '⚖️', name: 'Tall Towers', detail: 'Which tower has more?' },
+  numberTrain: { icon: '🚂', name: 'Number Train', detail: 'Build the missing car' },
+  wordProblem: { icon: '🧮', name: 'Dino Stories', detail: 'Solve a little story' },
 };
 // Keys of assets/worlds/world-manifest.json, in progression order.
 export const WORLD_IDS = ['valley','river','fossil','rainbow'];
@@ -61,10 +77,10 @@ export function worldForSessions(sessions) {
   const completed=Number.isFinite(Number(sessions))?Math.max(0,Math.floor(Number(sessions))):0;
   return WORLDS[Math.min(3,Math.floor(completed/15))];
 }
-export function planSession(state) {
+export function planSession(state,worldOverride) {
   const raw=Number(state&&state.sessions);
   const sessions=Number.isFinite(raw)?Math.max(0,Math.floor(raw)):0;
-  const world=Math.min(3,Math.floor(sessions/15));
+  const world=Number.isInteger(worldOverride)&&worldOverride>=0&&worldOverride<WORLD_GAMES.length?worldOverride:Math.min(3,Math.floor(sessions/15));
   const games=WORLD_GAMES[world];
   const sessionWithinWorld=sessions%15;
   const cycle=Math.floor(sessionWithinWorld/2);
@@ -82,7 +98,7 @@ export function updateDifficulty(state,key,result){
  if(key==='count'){countPlays+=1;if(level>current&&countPlays%2!==0)level=current}
  return{difficulty:{...state.difficulty,[key]:level},countPlays};
 }
-export function isLockedToday(storage,now){return isLocked(loadState(storage),isoDateLocal(now))}
+export function isLockedToday(storage,now){return !isUnlockAll()&&isLocked(loadState(storage),isoDateLocal(now))}
 const sleep=(ms)=>new Promise(resolve=>setTimeout(resolve,Math.max(0,ms)));
 function robotBox(state,className,event){const box=el('div',className);box.innerHTML=renderRobot(armorForLevel(levelForXp(state.xp)),event);return box}
 function showLocked(container,state,announce,storage,onChange){
@@ -115,7 +131,7 @@ let running=false;
 function lockedFallback(container,state,storage,onChange){try{showLocked(container,state,false,storage,onChange)}catch{try{container.textContent='See you soon, explorer!'}catch{}}}
 export function runSession(container,storage,now,options={}){
  if(running)return;const date=isoDateLocal(now);let state=loadState(storage);
- if(isLocked(state,date)){lockedFallback(container,state,storage,options.onChange);return}
+ if(!isUnlockAll()&&isLocked(state,date)){lockedFallback(container,state,storage,options.onChange);return}
  running=true;
  const calmMs=Number.isFinite(options.calmMs)?options.calmMs:CALM_MS,levelUpMs=Number.isFinite(options.levelUpMs)?options.levelUpMs:LEVEL_UP_MS,
  danceBreakMs=Number.isFinite(options.danceBreakMs)?options.danceBreakMs:DANCE_BREAK_MS,watchdogMs=Number.isFinite(options.watchdogMs)?options.watchdogMs:WATCHDOG_MS,
@@ -123,7 +139,7 @@ export function runSession(container,storage,now,options={}){
  (async()=>{
   const levelBefore=levelForXp(state.xp),marker=state.todayProgress,resumeAt=marker&&marker.date===date?Math.min(marker.done,activities):0;
   state={...state,todayProgress:{date,done:resumeAt}};
-  const plan=planSession(state).slice(0,activities);
+  const plan=planSession(state,options.world).slice(0,activities);
   for(let i=resumeAt;i<plan.length;i++){
    const id=plan[i],key=games[id].key,played=state.difficulty[key],armor=armorForLevel(levelForXp(state.xp));
    const result=(await playActivity(container,games[id],played,watchdogMs,armor))||{};
@@ -137,7 +153,9 @@ export function runSession(container,storage,now,options={}){
   state={...completeSession(state,date),todayProgress:null};saveState(storage,state);
   enqueue(storage,{type:'session_done',at:new Date().toISOString(),data:{xp:state.xp,stars:state.stars,level:levelForXp(state.xp),streak:state.streak}});
   if(levelForXp(state.xp)>levelBefore)await showLevelUp(container,state,levelUpMs);
-  await showCalm(container,state,calmMs);showLocked(container,state,true,storage,options.onChange);
+  await showCalm(container,state,calmMs);
+  if(isUnlockAll()&&typeof options.onChange==='function'){options.onChange();return}
+  showLocked(container,state,true,storage,options.onChange);
  })().catch(()=>lockedFallback(container,state,storage,options.onChange))
  .finally(()=>{running=false;if(typeof options.onDone==='function')options.onDone()});
 }

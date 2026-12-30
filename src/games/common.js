@@ -66,3 +66,7 @@ export function createLifecycle(speak=say) {
 export function showStarBurst(parent) {
  const star=el('div','star-burst','★');parent.append(star);setTimeout(()=>star.remove(),1100);
 }
+// Time to let a closing sentence finish before the next round starts.
+export function closingDelay(text) {
+ return Math.max(1200,60*String(text).length+400);
+}

@@ -2,22 +2,24 @@ import { createTracker } from '../difficulty.js';
 import { cancelSpeech } from '../speech.js';
 import { renderRobot } from '../robot.js';
 import {
-  ROUNDS, numberWord, randInt, createTapLock, el, createStarBar, chime, showStarBurst, createLifecycle,
+  ROUNDS, numberWord, randInt, createTapLock, el, createStarBar, chime, showStarBurst, createLifecycle, closingDelay,
 } from './common.js';
+import { renderStack, countAloud, blockColour, NUMERAL_COLOUR } from './blocks.js';
 
-const DRAG_START_PX = 12;
-const FRUITS = ['🍎', '🍐', '🍊', '🍌', '🍓', '🍑'];
+const MISSING_FROM = 5;
 
 export function maxSum(level) {
   return level >= 6 ? 10 : Math.min(10, 3 + level);
 }
 
-export function makeRound(level, rng) {
+// From level 5 every second round hides one part ("5 is 2 and ...?"); the missing part is at least one.
+export function makeRound(level, rng, index = 0) {
   const top = maxSum(level);
   const maxB = level >= 6 ? top - 1 : level - 1;
-  const b = randInt(rng, 0, maxB);
+  const missing = level >= MISSING_FROM && index % 2 === 1;
+  const b = randInt(rng, missing ? 1 : 0, maxB);
   const a = randInt(rng, 1, top - b);
-  return { a, b, answer: a + b };
+  return { a, b, answer: a + b, mode: missing ? 'missing' : 'join', target: missing ? b : a + b };
 }
 
 export function makeChoices(answer, rng) {
@@ -35,12 +37,6 @@ export function makeChoices(answer, rng) {
   return choices;
 }
 
-function cells(count, className) {
-  const group = el('div', `cell-group ${className}`);
-  for (let i = 0; i < count; i += 1) group.append(el('span', 'cell'));
-  return group;
-}
-
 export function play(container, level, onDone, armor = 'training') {
   const tracker = createTracker(level, 1, 10);
   const tryTap = createTapLock();
@@ -48,82 +44,123 @@ export function play(container, level, onDone, armor = 'training') {
   let stars = 0;
   let correct = 0;
   const life = createLifecycle();
-  let tokens = [];
 
   container.innerHTML = '';
   const root = el('div', 'game feedx');
-  const stage = el('div', 'game-stage');
+  const stage = el('div', 'game-stage cp-stage');
   const bar = createStarBar(ROUNDS);
-  const prompt = el('div', 'fx-prompt');
+  const prompt = el('div', 'cp-prompt fx-prompt');
+  const board = el('div', 'cp-board');
+  const controls = el('div', 'cp-controls');
+  const tokens = el('div', 'cp-tokens');
   const robot = el('div', 'fx-robot');
-  const tray = el('div', 'fx-tray');
-  stage.append(prompt, robot);
-  root.append(bar.bar, stage, tray);
+  stage.append(prompt, board, controls, tokens, robot);
+  root.append(bar.bar, stage);
   container.append(root);
 
   function startRound() {
-    const { a, b, answer } = makeRound(tracker.level(), Math.random);
-    const choices = makeChoices(answer, Math.random);
-    let wrong = 0;
-    let done = false;
+    const r = makeRound(tracker.level(), Math.random, round);
+    const choices = makeChoices(r.target, Math.random);
+    const nodes = [];
+    let misses = 0;
+    let solved = false;
+    let spokenPrompt;
 
-    prompt.innerHTML = '';
-    const sum = el('div', 'fx-sum', b > 0 ? `${a} + ${b}` : String(a));
-    const cellRow = el('div', 'fx-cells');
-    cellRow.append(cells(a, 'a'));
-    if (b > 0) cellRow.append(el('span', 'fx-plus', '+'), cells(b, 'b'));
-    prompt.append(sum, cellRow);
-    tray.innerHTML = '';
-    robot.innerHTML = renderRobot(armor, 'question');
-    tokens = [];
-    life.say(b > 0 ? `Feed Dino ${numberWord(a)} plus ${numberWord(b)}` : `Feed Dino ${numberWord(a)}`);
+    const pair = (second) => {
+      const row = el('div', 'wp-pair');
+      row.append(renderStack(r.a), el('span', 'wp-plus', '+'), second);
+      return row;
+    };
+    const show = (...nodesToShow) => {
+      board.innerHTML = '';
+      board.append(...nodesToShow);
+    };
+    const button = (cls, text, onTap) => {
+      const b = el('button', cls, text);
+      b.type = 'button';
+      b.addEventListener('click', () => { if (!life.finished && tryTap()) onTap(); });
+      return b;
+    };
 
-    function submit(token, value) {
-      if (done || life.finished || !tryTap()) return;
-      if (value === answer) {
-        done = true;
-        token.classList.add('eaten');
-        life.say(b > 0 ? `${numberWord(a)} plus ${numberWord(b)} is ${numberWord(answer)}. Yum!` : `${numberWord(answer)}. Yum!`);
-        endRound(wrong === 0);
+    function pick(value, node) {
+      if (solved || life.finished || !tryTap()) return;
+      if (value === r.target) {
+        solved = true;
+        stars += 1;
+        round += 1;
+        if (misses === 0) correct += 1;
+        tracker.record(misses === 0);
+        node.classList.add('correct');
+        bar.fill(stars);
+        chime();
+        showStarBurst(stage);
+        robot.innerHTML = renderRobot(armor, 'correct');
+        controls.innerHTML = '';
+        if (r.b > 0) show(pair(renderStack(r.b)));
+        else show(renderStack(r.answer));
+        const closing = r.b > 0 ? `${numberWord(r.a)} and ${numberWord(r.b)} make ${numberWord(r.answer)}` : `${numberWord(r.answer)}. Great job!`;
+        life.say(closing);
+        life.later(next, closingDelay(closing));
         return;
       }
-      wrong += 1;
-      token.classList.add('tried');
-      life.say('Try again!');
-      if (wrong >= 2) {
-        tokens.forEach((t) => {
-          t.classList.toggle('hint', Number(t.dataset.value) === answer);
-        });
-      }
+      misses += 1;
+      node.classList.add('wrong');
+      life.say(`Try again! ${spokenPrompt}`);
+      life.later(() => node.classList.remove('wrong'), 500);
+      if (misses >= 2) nodes.find((n) => Number(n.dataset.value) === r.target).classList.add('hint');
     }
 
-    choices.forEach((value, index) => {
-      const token = el('button', 'token');
-      token.type = 'button';
-      token.dataset.value = String(value);
-      token.setAttribute('aria-label', `Feed Dino with ${value}`);
-      token.append(el('span', 'token-fruit', FRUITS[(round + index) % FRUITS.length]));
-      token.append(el('span', 'token-value', String(value)));
-      attachDrag(token, robot, () => submit(token, value));
-      tokens.push(token);
-      tray.append(token);
-    });
-  }
+    function showTokens() {
+      choices.forEach((value) => {
+        const token = el('button', 'cp-token fx-token', String(value));
+        token.type = 'button';
+        token.dataset.value = String(value);
+        token.style.background = blockColour(value);
+        token.style.color = NUMERAL_COLOUR;
+        token.setAttribute('aria-label', String(value));
+        token.addEventListener('click', () => pick(value, token));
+        nodes.push(token);
+        tokens.append(token);
+      });
+    }
 
-  function endRound(firstTry) {
-    stars += 1;
-    if (firstTry) correct += 1;
-    tracker.record(firstTry);
-    bar.fill(stars);
-    chime();
-    robot.innerHTML = renderRobot(armor, 'correct');
-    showStarBurst(stage);
-    robot.classList.add('happy');
-    round += 1;
-    life.later(() => {
-      robot.classList.remove('happy');
-      next();
-    }, 1500);
+    // The count is spoken first; the question follows so the new speech does not cut it off.
+    function joined() {
+      show(renderStack(r.answer, { numeral: false }));
+      countAloud(r.answer, life.say, 1);
+      controls.innerHTML = '';
+      controls.append(button('cp-look fx-split', 'Split', () => { apart(); }));
+      if (nodes.length === 0) {
+        showTokens();
+        life.later(() => { if (!solved) life.say(spokenPrompt); }, 500 * r.answer + 600);
+      }
+    }
+    function apart() {
+      show(pair(renderStack(r.b)));
+      controls.innerHTML = '';
+      controls.append(button('cp-tray fx-join', 'Join', joined));
+    }
+
+    robot.innerHTML = renderRobot(armor, 'question');
+    controls.innerHTML = '';
+    tokens.innerHTML = '';
+    if (r.mode === 'missing') {
+      prompt.textContent = `${r.answer} is ${r.a} and ...?`;
+      spokenPrompt = `${numberWord(r.answer)} is ${numberWord(r.a)} and how many more?`;
+      show(pair(el('div', 'cp-cover fx-cover', '?')));
+      showTokens();
+    } else if (r.b > 0) {
+      prompt.textContent = `${r.a} and ${r.b}, how many?`;
+      spokenPrompt = `${numberWord(r.a)} and ${numberWord(r.b)}, how many?`;
+      apart();
+    } else {
+      prompt.textContent = 'How many blocks?';
+      spokenPrompt = prompt.textContent;
+      show(renderStack(r.answer, { numeral: false }));
+      countAloud(r.answer, life.say, 1);
+      showTokens();
+    }
+    if (r.b > 0 || r.mode === 'missing') life.say(spokenPrompt);
   }
 
   function next() {
@@ -145,57 +182,4 @@ export function play(container, level, onDone, armor = 'training') {
       return { correct, total: round, stars };
     },
   };
-}
-
-function attachDrag(token, target, onDrop) {
-  let startX = 0;
-  let startY = 0;
-  let activeId = null;
-  let dragging = false;
-
-  function reset() {
-    activeId = null;
-    dragging = false;
-    token.classList.remove('dragging');
-    token.style.transform = '';
-  }
-
-  token.addEventListener('pointerdown', (event) => {
-    if (activeId !== null || token.classList.contains('eaten')) return;
-    event.preventDefault();
-    activeId = event.pointerId;
-    startX = event.clientX;
-    startY = event.clientY;
-    try { token.setPointerCapture(activeId); } catch { /* ignore */ }
-  });
-
-  token.addEventListener('pointermove', (event) => {
-    if (event.pointerId !== activeId) return;
-    const dx = event.clientX - startX;
-    const dy = event.clientY - startY;
-    if (!dragging && Math.hypot(dx, dy) < DRAG_START_PX) return;
-    dragging = true;
-    token.classList.add('dragging');
-    token.style.transform = `translate(${dx}px, ${dy}px) scale(1.1)`;
-  });
-
-  token.addEventListener('pointerup', (event) => {
-    if (event.pointerId !== activeId) return;
-    let hit = !dragging;
-    if (dragging) {
-      const r = target.getBoundingClientRect();
-      hit = event.clientX >= r.left && event.clientX <= r.right
-        && event.clientY >= r.top && event.clientY <= r.bottom;
-    }
-    reset();
-    if (hit) onDrop();
-  });
-
-  token.addEventListener('pointercancel', (event) => {
-    if (event.pointerId === activeId) reset();
-  });
-
-  token.addEventListener('lostpointercapture', () => {
-    if (activeId !== null) reset();
-  });
 }
