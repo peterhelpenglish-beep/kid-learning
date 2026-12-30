@@ -9,6 +9,7 @@ import { showFirstRun, runPlacement } from './placement-ui.js';
 import { renderRobot } from './robot.js';
 import { levelForXp, armorForLevel, xpToNext } from './levels.js';
 import { OUTFITS } from './outfits.js';
+import { isUnlockAll } from './config.js';
 
 const WORLDS = [
   { name: 'Leafy Valley', emoji: '🌳', detail: 'Counting, colours & little creatures', week: 'WORLD 01' },
@@ -112,22 +113,23 @@ function renderWorldMap(state, activeIndex, onWorldTap) {
 
   const route = el('div', 'world-grid');
   WORLDS.forEach((world, index) => {
+    const open = isUnlockAll();
     const current = index === activeIndex;
-    const visited = index < activeIndex;
+    const visited = index < activeIndex && !open;
     const card = button(
-      `world-card world-${WORLD_IDS[index]}${current ? ' current' : ''}${visited ? ' visited' : ''}${index > activeIndex ? ' locked' : ''}`,
+      `world-card world-${WORLD_IDS[index]}${current ? ' current' : ''}${visited ? ' visited' : ''}${index > activeIndex && !open ? ' locked' : ''}`,
       '',
       () => onWorldTap(index),
-      `${world.name}, ${current ? 'current world' : visited ? 'explored' : 'locked'}`
+      `${world.name}, ${open ? 'open to play' : current ? 'current world' : visited ? 'explored' : 'locked'}`
     );
-    card.disabled = index > activeIndex;
+    card.disabled = index > activeIndex && !open;
     const art = el('div', 'world-art');
     art.append(el('span', 'world-landmark', world.emoji));
     const label = el('div', 'world-label');
     const number = el('span', 'world-number', String(index + 1).padStart(2, '0'));
     const name = el('strong', 'world-name', world.name);
     const detail = el('span', 'world-detail', world.detail);
-    const status = el('span', 'world-state', current ? '▶  PLAY THIS WORLD' : visited ? '✓  EXPLORED' : '🔒  COMING SOON');
+    const status = el('span', 'world-state', open || current ? '▶  PLAY THIS WORLD' : visited ? '✓  EXPLORED' : '🔒  COMING SOON');
     label.append(number, name, detail, status);
     card.append(art, label);
     if (current) card.append(el('span', 'world-glow'));
@@ -320,7 +322,8 @@ function renderHome(app, state) {
   left.append(hero);
 
   const map = renderWorldMap(state, currentWorld, (index) => {
-    if (index === currentWorld) startAdventure(app);
+    if (isUnlockAll()) startAdventure(app, index);
+    else if (index === currentWorld) startAdventure(app);
     else if (index < currentWorld) say(`You already explored ${WORLDS[index].name}. Great memory!`);
   });
   left.append(map);
@@ -371,7 +374,7 @@ function renderHome(app, state) {
   app.append(root);
 }
 
-function startAdventure(app) {
+function startAdventure(app, world) {
   if (busy) return;
   busy = true;
   unlockAudio();
@@ -379,6 +382,7 @@ function startAdventure(app) {
   playGreeting();
   app.innerHTML = '';
   runSession(app, storage, new Date(), {
+    world,
     onDone: () => {
       busy = false;
       syncQuietly(storage);

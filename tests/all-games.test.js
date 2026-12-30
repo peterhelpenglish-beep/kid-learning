@@ -2,6 +2,7 @@ import { test, beforeEach, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { GAMES, planSession } from '../src/session.js';
 import { loadState, saveState } from '../src/state.js';
+import { setUnlockAll } from '../src/config.js';
 import { makePath } from '../src/games/trace-shapes.js';
 import { glyphStrokes } from '../src/games/trace-glyphs.js';
 import { installFakeDom, findAll, makeContainer } from './helpers/fake-dom.js';
@@ -14,10 +15,12 @@ const INITIAL = Object.fromEntries(Array.from('ABCDEFGHIJKLMNOPQRSTUVWXYZ', (l, 
 
 let restore;
 beforeEach(() => {
+  setUnlockAll(false);
   restore = installFakeDom();
   mock.timers.enable({ apis: ['setTimeout', 'Date'] });
 });
 afterEach(() => {
+  setUnlockAll(true);
   mock.timers.reset();
   restore();
 });

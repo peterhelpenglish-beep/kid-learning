@@ -1,4 +1,9 @@
 const KEY = 'xk.sheetUrl';
+
+// Temporary test switch: no daily lock and every world playable. Set to false to restore the calm daily lock.
+let unlockAll = true;
+export const isUnlockAll = () => unlockAll;
+export const setUnlockAll = (value) => { unlockAll = Boolean(value); };
 const HOST = 'script.google.com';
 const PREFIX = `https://${HOST}/`;
 
