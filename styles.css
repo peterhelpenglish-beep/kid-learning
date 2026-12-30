@@ -93,3 +93,32 @@ body {
 @keyframes breathe {0%,100%{transform:scale(.7)}50%{transform:scale(1)}}
 @media(prefers-reduced-motion:reduce){.bubble,.wave,.calm-orb,.pop{animation:none}.star-burst{animation:none;opacity:0}}
 @media(orientation:portrait){.game{padding-left:14px;padding-right:14px}.cp-field{grid-template-columns:repeat(auto-fit,minmax(80px,1fr))}.bubble{min-width:78px;min-height:78px}.fx-tray{gap:12px}.token{width:88px;height:88px;min-width:78px;min-height:78px}}
+
+.home-screen { gap: clamp(14px, 2.5vh, 26px); padding: 16px 0; }
+.home-hero { display:flex; align-items:center; justify-content:center; gap:clamp(14px,3vw,34px); width:min(100%,820px); }
+.home-dino { width:clamp(110px,20vw,190px); flex:none; filter:drop-shadow(0 9px 5px rgba(63,106,68,.12)); }
+.home-copy { text-align:left; }
+.explorer-progress { padding:10px 22px; border-radius:999px; background:#FFFFFFA6; color:#648568; font-size:clamp(17px,2.3vw,23px); font-weight:700; }
+.world-map { width:min(100%,1000px); padding:16px; border:2px solid #FFFFFFB5; border-radius:28px; background:rgba(255,255,255,.38); box-shadow:0 8px 20px rgba(70,111,72,.06); }
+.map-heading { text-align:left; margin:0 0 12px 4px; color:#477D59; font-size:clamp(18px,2.4vw,24px); font-weight:800; }
+.world-route { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; }
+.world-card { min-width:0; position:relative; padding:12px 8px 10px; border-radius:20px; background:#FFFFFF8C; text-align:center; border:2px solid transparent; }
+.world-card.current { background:#F9F3D9; border-color:#E5BB71; box-shadow:0 4px 0 #E9D9AE; transform:translateY(-2px); }
+.world-card.visited { background:#DCEFD5; }
+.world-card.ahead { opacity:.62; }
+.world-marker { font-size:clamp(26px,4vw,42px); line-height:1.2; }
+.world-name { margin-top:5px; color:#466F51; font-size:clamp(12px,1.65vw,18px); line-height:1.15; font-weight:800; }
+.world-detail { margin-top:6px; color:#718D72; font-size:clamp(10px,1.3vw,13px); line-height:1.15; }
+.dance-break { gap:12px; }
+.dance-dino { width:min(250px,34vh); animation:dino-wiggle .8s ease-in-out infinite alternate; transform-origin:50% 85%; }
+.dance-cue { margin:0; color:#547D5C; font-size:clamp(27px,4.5vw,44px); font-weight:800; animation:cue-pop .5s ease both; }
+@keyframes dino-wiggle { from{transform:rotate(-5deg) translateY(0)} to{transform:rotate(5deg) translateY(-8px)} }
+@keyframes cue-pop { from{opacity:.35;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
+@media(orientation:portrait) {
+  .home-hero { flex-direction:column; gap:6px; }
+  .home-copy { text-align:center; }
+  .home-dino { width:min(160px,22vh); }
+  .world-route { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .world-map { padding:10px; }
+}
+@media(prefers-reduced-motion:reduce) { .dance-dino { animation:none; } }
