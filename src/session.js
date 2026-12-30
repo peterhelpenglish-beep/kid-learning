@@ -75,21 +75,24 @@ function robotBox(state, className) {
 
 function showLocked(container, state, announce, storage, onChange) {
   const screen = el('div', 'screen locked');
+  const kicker = el('div', 'completion-kicker', '✦  ADVENTURE COMPLETE  ✦');
   const robot = robotBox(state, 'robot-big wave');
-  const title = el('h1', 'title', 'See you soon, explorer!');
+  const title = el('h1', 'title', 'You did it, little explorer!');
   if (storage) {
     attachParentAccess(robot, container, storage, onChange);
     attachParentAccess(title, container, storage, onChange);
   }
-  screen.append(robot, title, el('div', 'locked-stars', '★ ' + state.stars));
-  screen.append(el('p', 'locked-hint', 'You discovered something wonderful today. Rest now, little explorer. See you tomorrow!'));
+  const stars = el('div', 'locked-stars', '★ ' + state.stars);
+  const hint = el('p', 'locked-hint', 'You discovered something wonderful today. Rest now, little explorer. There’s another adventure waiting tomorrow!');
+  screen.append(kicker, robot, title, stars, hint);
   container.innerHTML = '';
   container.append(screen);
-  if (announce) say('You did it! See you tomorrow, little explorer!');
+  if (announce) say('You did it! You are a wonderful explorer. See you tomorrow!');
 }
 
 async function showLevelUp(container, state, ms) {
   const screen = el('div', 'screen levelup');
+  screen.append(el('div', 'completion-kicker', '✦  NEW DISCOVERY  ✦'));
   screen.append(el('h1', 'title', 'A new explorer outfit!'));
   screen.append(robotBox(state, 'robot-big pop'));
   screen.append(el('p', 'locked-hint', 'Dino has a new explorer look. Wonderful discoveries take little steps.'));
@@ -102,6 +105,7 @@ async function showLevelUp(container, state, ms) {
 async function showDanceBreak(container, state, ms) {
   if (ms <= 0) return;
   const screen = el('div', 'screen dance-break');
+  screen.append(el('div', 'completion-kicker', '✦  LITTLE BODY BREAK  ✦'));
   screen.append(el('h1', 'title', 'Wiggle with Dino!'));
   screen.append(robotBox(state, 'dance-dino'));
   const cue = el('p', 'dance-cue', '');
