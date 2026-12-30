@@ -47,9 +47,9 @@ export function play(container, level, onDone, armor = 'training') {
     bubbles = [];
     field.innerHTML = '';
     field.classList.toggle('dense', bubbleCount >= DENSE_FROM);
-    prompt.textContent = `Tap ${target} dino eggs`;
+    prompt.textContent = `Pop ${target} dino eggs`;
     counter.textContent = '0';
-    life.say(`Tap ${numberWord(target)} dinosaur eggs`);
+    life.say(`Pop ${numberWord(target)} dinosaur eggs`);
 
     for (let i = 0; i < bubbleCount; i += 1) {
       const bubble = el('button', 'bubble');
