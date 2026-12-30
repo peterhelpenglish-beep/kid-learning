@@ -101,10 +101,13 @@ function renderWorldMap(state) {
     const name = document.createElement('div');
     name.className = 'world-name';
     name.textContent = world.name;
-    const detail = document.createElement('div');
-    detail.className = 'world-detail';
-    detail.textContent = index === activeIndex ? 'Today’s adventure' : index < activeIndex ? 'Explored together' : 'Waiting to be discovered';
-    card.append(marker, name, detail);
+    const description = document.createElement('div');
+    description.className = 'world-detail';
+    description.textContent = world.detail;
+    const status = document.createElement('div');
+    status.className = 'world-status';
+    status.textContent = index === activeIndex ? 'Today’s adventure' : index < activeIndex ? 'Explored together' : 'Waiting to be discovered';
+    card.append(marker, name, description, status);
     route.append(card);
   });
 
