@@ -182,3 +182,23 @@
  .dino-sprite,.dino-outfit { animation:none!important; }
  .word-tile.hint { animation:none!important; }
 }
+
+/* Number blocks (shared) and Dino Eats Blocks */
+.block-stack { display:flex;flex-direction:column;align-items:center;gap:8px;min-width:88px;min-height:88px; }
+.block-numeral { font-size:clamp(40px,6vw,64px);font-weight:1000;line-height:1;text-shadow:0 3px 0 rgba(255,255,255,.9); }
+.block-grid { display:grid;grid-template-columns:repeat(5,var(--cube,clamp(44px,7vw,64px)));gap:6px; }
+.block {
+  width:var(--cube,clamp(44px,7vw,64px));height:var(--cube,clamp(44px,7vw,64px));min-width:44px;min-height:44px;
+  padding:0;border:3px solid rgba(255,255,255,.95);border-radius:12px;
+  box-shadow:inset 0 -6px 0 rgba(0,0,0,.18),0 3px 5px rgba(49,102,71,.15);transition:opacity .25s ease,transform .25s ease;
+}
+button.block { --cube:clamp(64px,10vw,88px);cursor:pointer;touch-action:manipulation; }
+.block.eaten { opacity:0;transform:scale(.4);pointer-events:none; }
+.block.bounce { animation:block-bounce .4s ease-out; }
+@keyframes block-bounce { 0%{transform:translateY(-26px) scale(.8)} 60%{transform:translateY(4px)} 100%{transform:translateY(0)} }
+.ta-stage { justify-content:flex-start; }
+.ta-equation { color:#3d5f4c;font-size:clamp(22px,3.4vw,36px);font-weight:900;text-align:center; }
+.ta-board { display:flex;align-items:flex-end;justify-content:center;min-height:calc(88px * 2 + 80px); }
+.ta-robot { flex:none;width:clamp(110px,17vh,190px);height:clamp(110px,17vh,190px);filter:drop-shadow(0 9px 6px rgba(31,86,58,.15)); }
+@media(max-width:620px) { button.block { --cube:clamp(54px,15vw,64px); } .block-grid { gap:4px; } }
+@media(prefers-reduced-motion:reduce) { .block,.block.bounce { animation:none!important;transition:none!important; } }

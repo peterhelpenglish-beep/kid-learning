@@ -17,7 +17,7 @@ const FILES = [
  'src/speech.js','src/robot.js','src/sprite.js','src/outfits.js','src/sync.js','src/config.js','src/parent.js','src/placement.js','src/placement-ui.js',
  'src/games/common.js','src/games/countpop.js','src/games/feedx.js','src/games/memory.js','src/games/shapes.js',
  'src/games/colours.js','src/games/letters.js','src/games/first-sounds.js','src/games/patterns.js',
- 'src/games/word-builder.js','src/games/trace-shapes.js','src/games/trace-glyphs.js'
+ 'src/games/word-builder.js','src/games/trace-shapes.js','src/games/trace-glyphs.js','src/games/blocks.js','src/games/take-away.js'
 ];
 
 self.addEventListener('install',(event)=>{

@@ -86,6 +86,10 @@ const solve = {
       canvas.fire('pointerup');
     });
   }],
+  takeAway: ['take-away', (c) => {
+    const take = Number(/Take away (\d+)/.exec(one(c, 'cp-prompt').textContent)[1]);
+    findAll(c, 'block').slice(0, take).forEach((b) => tap(b));
+  }],
 };
 
 // One wrong tap, made before solving, for the games that report first-try rounds.

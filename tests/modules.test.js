@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { worldForSessions, planSession, ACTIVITIES, GAMES, updateDifficulty } from '../src/session.js';
 
 test('all learning modules are registered and callable',()=>{
- const expected=['countpop','feedx','memory','shapes','colours','letters','firstSounds','patterns','wordBuilder','traceShapes','traceGlyphs'];
+ const expected=['countpop','feedx','memory','shapes','colours','letters','firstSounds','patterns','wordBuilder','traceShapes','traceGlyphs','takeAway'];
  assert.deepEqual(Object.keys(GAMES),expected);
  expected.forEach(key=>assert.equal(typeof GAMES[key].play,'function'));
 });

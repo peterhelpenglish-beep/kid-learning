@@ -2,6 +2,7 @@ import { test, beforeEach, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import * as countpop from '../src/games/countpop.js';
 import * as feedx from '../src/games/feedx.js';
+import * as takeAway from '../src/games/take-away.js';
 import { createLifecycle } from '../src/games/common.js';
 import { installFakeDom, findAll, makeContainer } from './helpers/fake-dom.js';
 
@@ -142,4 +143,70 @@ test('crowded Count & Pop rounds use the compact field and never exceed 22 bubbl
   } finally {
     Math.random.mock.restore();
   }
+});
+
+function eatBlocks(container) {
+  const take = Number(/Take away (\d+)/.exec(findAll(container, 'cp-prompt')[0].textContent)[1]);
+  findAll(container, 'block').slice(0, take).forEach((b) => {
+    b.fire('click');
+    mock.timers.tick(400);
+  });
+  return take;
+}
+
+test('Take away speaks each block as a running count and then the sentence', () => {
+  const container = makeContainer();
+  takeAway.play(container, 3, () => {});
+  const take = eatBlocks(container);
+  const n = Number(findAll(container, 'block-numeral')[0].textContent);
+  assert.equal(findAll(container, 'ta-equation')[0].textContent.endsWith(`is ${n}`), true);
+  assert.ok(spoken.some((t) => /take away .* is /.test(t)));
+  assert.equal(take >= 1, true);
+});
+
+test('Take away stop() prevents the next round, onDone and speech', () => {
+  const container = makeContainer();
+  let done = 0;
+  const handle = takeAway.play(container, 1, () => { done += 1; });
+  eatBlocks(container);
+  const spokenBefore = spoken.length;
+  const prompt = findAll(container, 'cp-prompt')[0];
+  const before = prompt.textContent;
+  assert.deepEqual(handle.stop(), { correct: 0, total: 1, stars: 1 });
+  mock.timers.tick(5000);
+  assert.equal(done, 0);
+  assert.equal(prompt.textContent, before);
+  assert.equal(spoken.length, spokenBefore);
+});
+
+test('Take away finishes once with every star, and nothing fires after it', () => {
+  const container = makeContainer();
+  const results = [];
+  takeAway.play(container, 1, (r) => results.push(r));
+  for (let i = 0; i < 6; i += 1) {
+    eatBlocks(container);
+    mock.timers.tick(1600);
+  }
+  mock.timers.tick(10000);
+  assert.deepEqual(results, [{ correct: 6, total: 6, stars: 6 }]);
+});
+
+test('Take away: a block tapped beyond the request returns, Dino says so, stars stay and correct drops', () => {
+  const container = makeContainer();
+  const results = [];
+  takeAway.play(container, 1, (r) => results.push(r));
+  for (let i = 0; i < 6; i += 1) {
+    const take = eatBlocks(container);
+    if (i === 0) {
+      const count = findAll(container, 'block').length;
+      const extra = findAll(container, 'block')[0];
+      extra.fire('click');
+      mock.timers.tick(400);
+      assert.ok(extra.classList.contains('bounce'));
+      assert.equal(findAll(container, 'block').length, count, 'no block is lost');
+      assert.ok(spoken.includes(`Just ${['', 'one', 'two'][take]}, try again`));
+    }
+    mock.timers.tick(1600);
+  }
+  assert.deepEqual(results, [{ correct: 5, total: 6, stars: 6 }]);
 });
