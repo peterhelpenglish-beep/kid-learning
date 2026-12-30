@@ -23,6 +23,14 @@ The map advances after every 15 completed sessions. This is a gentle pacing aid,
 ## First release
 The app retains the original progress storage keys, local progress, parent gate, optional Google Sheets sync, placement flow, and PWA support. Existing X Learning data is not intentionally erased by the rebrand.
 
+## Open on iPad
+
+After the pull request is merged and GitHub Pages has deployed, open the project URL in Safari:
+
+`https://peterhelpenglish-beep.github.io/kid-learning/`
+
+Choose **Share → Add to Home Screen** to launch Dino Adventurer in standalone mode.
+
 ## Run tests
 Requires Node.js 22+:
 ```sh
