@@ -132,9 +132,9 @@ function scripted(results, levels = [], armors = []) {
 test('Count & Pop level rises only on every 2nd completed play', async () => {
   const storage = fakeStorage();
   const levels = [];
-  await run(makeContainer(), storage, NOW, { games: scripted([], levels), activities: 1 });
+  await run(makeContainer(), storage, NOW, { games: scripted([], levels) });
   const state = loadState(storage);
-  // plan for session 0 is count, feed, count: two completed Count & Pop plays
+  // Session 0 rotates through Count & Pop, Feed Dino and Memory; Count and Memory share the visual-skill track.
   assert.deepEqual(levels.filter(([k]) => k === 'count').map(([, l]) => l), [1, 1]);
   assert.equal(state.countPlays, 2);
   assert.equal(state.difficulty.count, 2);
@@ -146,8 +146,8 @@ test('a single perfect Count & Pop play does not raise, the next one does', asyn
   await run(makeContainer(), storage, NOW, { games: scripted([]), activities: 1 });
   saveState(storage, { ...loadState(storage), lastSessionDate: null, sessions: 1 });
   const levels = [];
-  // odd session: feed, count, feed, so one Count & Pop play (counter 2 -> 3)
-  await run(makeContainer(), storage, NOW, { games: scripted([], levels) });
+  // Run one activity only to isolate the third visual-skill play (no level increase on odd play).
+  await run(makeContainer(), storage, NOW, { games: scripted([], levels), activities: 1 });
   const state = loadState(storage);
   assert.equal(state.countPlays, 3);
   assert.equal(state.difficulty.count, 2);
