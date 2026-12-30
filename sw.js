@@ -1,4 +1,4 @@
-const CACHE = 'x-learning-v1';
+const CACHE = 'x-learning-v2';
 
 // Add every new app file here so it works offline.
 const FILES = [
@@ -12,6 +12,8 @@ const FILES = [
   'src/state.js',
   'src/levels.js',
   'src/difficulty.js',
+  'src/speech.js',
+  'src/robot.js',
 ];
 
 self.addEventListener('install', (event) => {
