@@ -5,15 +5,23 @@ A gentle learning adventure for young children. Dino explores a friendly prehist
 **Little steps, big discoveries!**
 
 ## Design principles
-- Short sessions with three small activities; no countdowns or pressure.
+- Three short activities in each daily session, with gentle movement breaks between them.
 - Mistakes are safe: encouraging prompts and gentle hints.
 - Progress is based on participation, not accuracy.
-- No ads, in-app purchases, combat, scary content, random loot boxes, or competitive scores.
+- No ads, in-app purchases, combat, scary content, random loot boxes, countdowns, or competitive scores.
 - Calm ending and a clear stop after the daily session.
 - Large touch targets and spoken English prompts.
 
+## Worlds
+1. Leafy Valley — counting, colours and animals.
+2. Pebble River — numbers, adding and first letters.
+3. Fossil Garden — alphabet sounds, shapes and patterns.
+4. Rainbow Sky Island — CVC words and little story problems.
+
+The map advances after every 15 completed sessions. This is a gentle pacing aid, not a deadline.
+
 ## First release
-The existing app foundation is retained: local progress, parent gate, optional Google Sheets sync, placement, and PWA support. The child-facing identity is changing from X Learning to Dino Adventurer. The legacy localStorage keys are intentionally kept so existing progress is not erased.
+The app retains the original progress storage keys, local progress, parent gate, optional Google Sheets sync, placement flow, and PWA support. Existing X Learning data is not intentionally erased by the rebrand.
 
 ## Run tests
 Requires Node.js 22+:
@@ -22,4 +30,4 @@ npm test
 ```
 
 ## Deploy
-The GitHub Actions workflow deploys the `main` branch to GitHub Pages. Preview this feature branch with a pull request first.
+The GitHub Actions workflow deploys the `main` branch to GitHub Pages. Review the feature branch and merge the pull request to release it.
