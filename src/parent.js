@@ -92,6 +92,49 @@ export function openParentForm(host, storage, rng = Math.random, onChange = null
     panel.append(question, answer, actions, close);
   }
 
+  function showParentMode() {
+    const state = loadState(storage);
+    panel.innerHTML = '';
+    const heading = el('div', 'pf-mode-heading', '🦖 Parent Mode');
+    const intro = el('p', 'pf-mode-intro', 'Test Dino Adventurer, adjust learning levels and review the child’s progress.');
+    const stats = el('div', 'pf-mode-stats');
+    [
+      ['⭐', state.stars, 'Stars'],
+      ['🎮', state.sessions, 'Sessions'],
+      ['✨', state.xp, 'XP'],
+      ['🔥', state.streak, 'Streak'],
+    ].forEach(([icon, value, label]) => {
+      const item = el('div', 'pf-mode-stat');
+      item.append(el('span', 'pf-mode-stat-icon', icon), el('strong', '', String(value)), el('small', '', label));
+      stats.append(item);
+    });
+
+    const countSelect = levelSelect(PARENT_COUNT_LEVELS);
+    countSelect.value = String(state.difficulty.count);
+    const addSelect = levelSelect(PARENT_ADD_LEVELS);
+    addSelect.value = String(state.difficulty.feed);
+    const status = el('div', 'pf-status pf-level-status', '');
+    const saveLevels = button('pf-level-save', 'Save learning levels', () => {
+      savePlacement(storage, 'parent', { count: Number(countSelect.value), feed: Number(addSelect.value) }, isoDateLocal(new Date()));
+      status.textContent = 'Learning levels saved.';
+      overlay.remove();
+      if (onChange) onChange();
+    });
+    const runTest = button('pf-redo', 'Run placement test again', () => {
+      saveState(storage, { ...loadState(storage), placement: null });
+      status.textContent = 'Placement test will start now.';
+      overlay.remove();
+      if (onChange) onChange();
+    });
+    const testHint = el('p', 'pf-mode-hint', 'Testing tools: change difficulty, replay the placement test, and inspect the progress summary. Existing stars, XP and sessions are preserved.');
+    const settings = button('pf-mode-settings', 'More parent settings', showUrl);
+    const back = button('pf-mode-back', 'Back to child mode', () => overlay.remove());
+    panel.append(heading, intro, stats,
+      el('div', 'pf-label', 'Counting difficulty'), countSelect,
+      el('div', 'pf-label', 'Adding difficulty'), addSelect,
+      saveLevels, status, runTest, testHint, settings, back, close);
+  }
+
   function showUrl() {
     const url = field('pf-url', 'https://script.google.com/...', 'url');
     const status = el('div', 'pf-status', '');
@@ -121,6 +164,7 @@ export function openParentForm(host, storage, rng = Math.random, onChange = null
     const levelActions = el('div', 'pf-actions');
     levelActions.append(saveLevels);
     panel.append(
+      button('pf-open-mode', '🦖 Open Parent Mode', showParentMode),
       url, status, actions,
       el('div', 'pf-label', 'Mức đếm'), countSelect,
       el('div', 'pf-label', 'Phép cộng'), addSelect,
