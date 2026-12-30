@@ -110,15 +110,15 @@ test('stop() cancels pending steps so nothing is saved', () => {
   assert.equal(loadState(storage).placement, null);
 });
 
-test('first-run screen greets as X and wires both buttons', () => {
+test('first-run screen greets as Dino and wires both buttons', () => {
   const container = makeContainer();
   const calls = [];
   showFirstRun(container, fakeStorage(), () => calls.push('play'), () => calls.push('parent'));
   const screen = container.children[0];
-  assert.equal(findAll(container, 'title')[0].textContent, "Hi! I'm X");
+  assert.equal(findAll(container, 'title')[0].textContent, "Hi! I'm Dino");
   const play = findAll(container, 'btn')[0];
   const parent = findAll(container, 'first-run-parent')[0];
-  assert.equal(play.textContent, 'Play with X');
+  assert.equal(play.textContent, 'Play with Dino');
   assert.equal(parent.textContent, 'Phụ huynh chọn mức');
   play.fire('click');
   parent.fire('click');

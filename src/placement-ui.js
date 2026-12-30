@@ -17,13 +17,13 @@ function robotBox(storage, className) {
 
 export function showFirstRun(container, storage, onPlay, onParent) {
   const screen = el('div', 'screen first-run');
-  const play = el('button', 'btn', 'Play with X');
+  const play = el('button', 'btn', 'Play with Dino');
   play.type = 'button';
   play.addEventListener('click', onPlay);
   const parent = el('button', 'btn-small first-run-parent', 'Phụ huynh chọn mức');
   parent.type = 'button';
   parent.addEventListener('click', onParent);
-  screen.append(robotBox(storage, 'robot-big wave'), el('h1', 'title', "Hi! I'm X"), play, parent);
+  screen.append(robotBox(storage, 'robot-big wave'), el('h1', 'title', "Hi! I'm Dino"), play, parent);
   container.innerHTML = '';
   container.append(screen);
 }
@@ -83,7 +83,7 @@ export function runPlacement(container, storage, now, onDone, rng = Math.random)
     const tray = el('div', 'fx-tray');
     const status = el('div', 'pl-text pl-status', '');
     const { prompt, speech } = promptFor(q);
-    // Tapping X repeats the question, so it is playable without reading or sound.
+    // Tapping Dino repeats the question, so it is playable without reading or sound.
     const robot = robotBox(storage, 'robot-small pl-robot');
     robot.addEventListener('click', () => life.say(speech));
     stage.append(robot, prompt, status);

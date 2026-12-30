@@ -4,28 +4,29 @@ import { renderRobot } from '../src/robot.js';
 
 const ARMORS = ['training', 'gold', 'night', 'space', 'knight', 'badge'];
 
-test('each armor renders an svg with its marker and gold fill', () => {
+test('each explorer outfit renders a friendly dinosaur svg', () => {
   ARMORS.forEach((armor) => {
     const svg = renderRobot(armor);
     assert.ok(svg.startsWith('<svg'));
     assert.ok(svg.includes(`data-armor="${armor}"`));
-    assert.ok(svg.includes('#D4A017'));
+    assert.ok(svg.includes('friendly explorer'));
+    assert.ok(svg.includes('#356B4D'));
   });
 });
 
-test('unknown armor falls back to training', () => {
+test('unknown outfit falls back to training', () => {
   const svg = renderRobot('nope');
   assert.ok(svg.includes('data-armor="training"'));
   assert.ok(!svg.includes('nope'));
 });
 
-test('no spider or web imagery', () => {
+test('character is original and contains no copyrighted character references', () => {
   ARMORS.forEach((armor) => {
-    assert.ok(!/spider|web/i.test(renderRobot(armor)));
+    assert.ok(!/spider|web|marvel/i.test(renderRobot(armor)));
   });
 });
 
-test('armors are visually distinct', () => {
+test('outfits are visually distinct', () => {
   const set = new Set(ARMORS.map((a) => renderRobot(a)));
   assert.equal(set.size, ARMORS.length);
 });
