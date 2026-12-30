@@ -122,3 +122,9 @@ body {
   .world-map { padding:10px; }
 }
 @media(prefers-reduced-motion:reduce) { .dance-dino { animation:none; } }
+
+/* Placement and parent controls */
+.pl-text { font-size:clamp(30px,5vw,46px); font-weight:800; color:#477D59; }
+.pl-status { min-height:52px; color:#D29D4F; }
+.pf-label { font-size:24px; font-weight:700; color:#547D5C; }
+.pf-select { min-height:var(--tap); padding:0 18px; border:3px solid #A8C994; border-radius:18px; background:#fff; color:var(--ink); font-family:inherit; font-size:26px; }
