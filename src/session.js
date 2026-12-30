@@ -5,6 +5,7 @@ import { say } from './speech.js';
 import { play as playCountPop } from './games/countpop.js';
 import { play as playFeedX } from './games/feedx.js';
 import { el } from './games/common.js';
+import { enqueue } from './sync.js';
 
 export const CALM_MS = 15000;
 const LEVEL_UP_MS = 4000;
@@ -107,8 +108,14 @@ export function runSession(container, storage, now, options = {}) {
     const levelBefore = levelForXp(state.xp);
     for (const id of planSession(state)) {
       const key = GAMES[id].key;
-      const result = (await playActivity(container, id, state.difficulty[key])) || {};
+      const played = state.difficulty[key];
+      const result = (await playActivity(container, id, played)) || {};
       const stars = Number.isFinite(result.stars) ? Math.max(0, result.stars) : 0;
+      enqueue(storage, {
+        type: 'activity_done',
+        at: new Date().toISOString(),
+        data: { game: id, correct: result.correct || 0, total: result.total || 0, stars, level: played },
+      });
       state = addStars(state, stars);
       state = {
         ...state,
@@ -121,6 +128,11 @@ export function runSession(container, storage, now, options = {}) {
     }
     state = completeSession(state, date);
     saveState(storage, state);
+    enqueue(storage, {
+      type: 'session_done',
+      at: new Date().toISOString(),
+      data: { xp: state.xp, stars: state.stars, level: levelForXp(state.xp), streak: state.streak },
+    });
     if (levelForXp(state.xp) > levelBefore) await showLevelUp(container, state);
     await showCalm(container, calmMs);
     showLocked(container, state, true);
@@ -130,5 +142,6 @@ export function runSession(container, storage, now, options = {}) {
     })
     .finally(() => {
       running = false;
+      if (typeof options.onDone === 'function') options.onDone();
     });
 }

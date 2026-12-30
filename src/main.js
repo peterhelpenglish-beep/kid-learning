@@ -1,5 +1,7 @@
 import { runSession, isLockedToday } from './session.js';
 import { unlockAudio } from './speech.js';
+import { flush } from './sync.js';
+import { SHEET_URL } from './config.js';
 
 function getStorage() {
   try {
@@ -15,10 +17,21 @@ function getStorage() {
   }
 }
 
+function syncQuietly(storage) {
+  try {
+    if (!SHEET_URL || typeof fetch !== 'function') return;
+    flush(storage, fetch.bind(globalThis), SHEET_URL).catch(() => {});
+  } catch {
+    // sync never affects play
+  }
+}
+
 export function start() {
   const app = document.getElementById('app');
   app.innerHTML = '';
   const storage = getStorage();
+  const onDone = () => syncQuietly(storage);
+  syncQuietly(storage);
 
   if (isLockedToday(storage, new Date())) {
     runSession(app, storage, new Date());
@@ -43,7 +56,7 @@ export function start() {
     started = true;
     app.innerHTML = '';
     unlockAudio();
-    runSession(app, storage, new Date());
+    runSession(app, storage, new Date(), { onDone });
   });
 
   screen.append(title, button);

@@ -1,4 +1,4 @@
-const CACHE = 'x-learning-v4';
+const CACHE = 'x-learning-v5';
 
 // Add every new app file here so it works offline.
 const FILES = [
@@ -14,6 +14,8 @@ const FILES = [
   'src/difficulty.js',
   'src/speech.js',
   'src/robot.js',
+  'src/sync.js',
+  'src/config.js',
   'src/games/common.js',
   'src/games/countpop.js',
   'src/games/feedx.js',
