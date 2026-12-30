@@ -19,7 +19,7 @@ const DATE = '2026-12-30';
 function makeGames(calls, { failOn = -1, stars = 2 } = {}) {
   const keys = {
     countpop:'count',feedx:'feed',memory:'count',shapes:'feed',colours:'count',
-    letters:'count',firstSounds:'feed',patterns:'count',wordBuilder:'feed',traceShapes:'count',
+    letters:'count',firstSounds:'feed',patterns:'count',wordBuilder:'feed',traceShapes:'count',traceGlyphs:'count',
   };
   return Object.fromEntries(Object.entries(keys).map(([id,key]) => [id, {
     key,
@@ -117,7 +117,7 @@ const perfect = { correct: 6, total: 6, stars: 6 };
 function scripted(results, levels = [], armors = []) {
   let i=0;
   const keys={countpop:'count',feedx:'feed',memory:'count',shapes:'feed',colours:'count',
-    letters:'count',firstSounds:'feed',patterns:'count',wordBuilder:'feed',traceShapes:'count'};
+    letters:'count',firstSounds:'feed',patterns:'count',wordBuilder:'feed',traceShapes:'count',traceGlyphs:'count'};
   return Object.fromEntries(Object.entries(keys).map(([id,key])=>[id,{
     key,
     play(container,level,onDone,armor){

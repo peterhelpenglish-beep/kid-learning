@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { GAMES, planSession } from '../src/session.js';
 import { loadState, saveState } from '../src/state.js';
 import { makePath } from '../src/games/trace-shapes.js';
+import { glyphStrokes } from '../src/games/trace-glyphs.js';
 import { installFakeDom, findAll, makeContainer } from './helpers/fake-dom.js';
 
 const NOW = new Date(2026, 11, 30, 10, 0);
@@ -73,6 +74,17 @@ const solve = {
     const path = makePath(shape, 36);
     canvas.fire('pointerdown', at(path[0]));
     path.forEach((p) => canvas.fire('pointermove', at(p)));
+  }],
+  traceGlyphs: ['glyph-game', (c) => {
+    const char = /(\S)$/.exec(one(c, 'cp-prompt').textContent)[1];
+    const canvas = one(c, 'trace-canvas');
+    const at = ([x, y]) => ({ clientX: x, clientY: y });
+    glyphStrokes(char).forEach((path) => {
+      mock.timers.tick(400);
+      canvas.fire('pointerdown', at(path[0]));
+      path.forEach((p) => canvas.fire('pointermove', at(p)));
+      canvas.fire('pointerup');
+    });
   }],
 };
 

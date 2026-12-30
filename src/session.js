@@ -12,6 +12,7 @@ import { play as playFirstSounds } from './games/first-sounds.js';
 import { play as playPatterns } from './games/patterns.js';
 import { play as playWordBuilder } from './games/word-builder.js';
 import { play as playTraceShapes } from './games/trace-shapes.js';
+import { play as playTraceGlyphs } from './games/trace-glyphs.js';
 import { el } from './games/common.js';
 import { enqueue } from './sync.js';
 import { attachParentAccess } from './parent.js';
@@ -32,14 +33,15 @@ export const GAMES = {
   patterns: { key: 'count', play: playPatterns },
   wordBuilder: { key: 'feed', play: playWordBuilder },
   traceShapes: { key: 'count', play: playTraceShapes },
+  traceGlyphs: { key: 'count', play: playTraceGlyphs },
 };
 // Only these two games steer the stored count/feed levels (placement and parent levels); the others just report.
 const ADAPTIVE = new Set(['countpop', 'feedx']);
 const WORLD_GAMES = [
   ['countpop','feedx','memory','colours'],
   ['countpop','feedx','letters','firstSounds'],
-  ['memory','shapes','patterns','traceShapes'],
-  ['letters','firstSounds','wordBuilder','patterns'],
+  ['memory','shapes','patterns','traceShapes','traceGlyphs'],
+  ['letters','firstSounds','wordBuilder','patterns','traceGlyphs'],
 ];
 export const GAME_INFO = {
   countpop: { icon: '🔢', name: 'Count & Pop', detail: 'Find and count dino eggs' },
@@ -52,6 +54,7 @@ export const GAME_INFO = {
   patterns: { icon: '🧩', name: 'Pattern Path', detail: 'What comes next?' },
   wordBuilder: { icon: '🧱', name: 'Word Builder', detail: 'Build little words' },
   traceShapes: { icon: '✏️', name: 'Trace Shapes', detail: 'Trace along the dots' },
+  traceGlyphs: { icon: '🔡', name: 'Trace Letters', detail: 'Trace numbers and letters' },
 };
 // Keys of assets/worlds/world-manifest.json, in progression order.
 export const WORLD_IDS = ['valley','river','fossil','rainbow'];
