@@ -260,3 +260,24 @@ button.block { --cube:clamp(64px,10vw,88px);cursor:pointer;touch-action:manipula
 .wp-token.wrong { opacity:.55; }
 .wp-token.correct { box-shadow:0 0 0 6px #8ee3a1,0 6px 0 #b8d0aa; }
 .wp-token.hint { box-shadow:0 0 0 6px #ffe18a,0 6px 0 #b8d0aa; }
+
+/* Tablet fit: 88px touch targets for the older games, and block games that fit a 820px-high screen */
+.cp-controls:empty { display:none; }
+@media(min-width:621px) {
+ .shape-piece,.colour-piece,.letter-tile,.pattern-choice { min-width:88px;min-height:88px; }
+ .shape-field,.colour-field { grid-template-columns:repeat(auto-fit,minmax(96px,1fr)); }
+}
+.sound-repeat { min-height:88px; }
+button.block { --cube:clamp(88px,10vw,88px); }
+.mm-board { flex-wrap:wrap;gap:clamp(14px,4vw,72px);--cube:clamp(44px,6.5vw,60px); }
+@media(max-height:900px) {
+ .cp-board,.ta-board,.mm-board,.wp-board { min-height:calc(88px + 60px); }
+ .fx-robot,.cp-robot,.ta-robot,.mm-robot,.nt-robot { width:clamp(80px,13vh,120px);height:clamp(80px,13vh,120px); }
+ .nt-train { min-height:0;--cube:44px; }
+ .nt-train button.block { --cube:44px; }
+ .nt-train .block-numeral { font-size:clamp(28px,3.5vw,40px); }
+ /* level 10 trains (up to 20 blocks per car) are taller than the screen: scroll the train, keep the buttons in reach */
+ .number-train { height:100vh;height:100dvh; }
+ .nt-stage { overflow-y:auto;justify-content:flex-start; }
+ .nt-controls { position:sticky;bottom:0;z-index:2;padding:4px 0;border-radius:30px;background:rgba(255,254,241,.85); }
+}
