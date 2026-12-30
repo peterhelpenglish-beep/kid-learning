@@ -167,6 +167,14 @@ const stumble = {
     const answer = Number(findAll(c, 'block-stack')[0].dataset.count);
     tap(findAll(c, 'wp-token').find((t) => Number(t.dataset.value) !== answer));
   },
+  feedx: (c) => {
+    const missing = /^(\d+) is (\d+) and/.exec(one(c, 'fx-prompt').textContent);
+    const value = missing
+      ? Number(missing[1]) - Number(missing[2])
+      : findAll(c, 'block-stack').reduce((t, s) => t + Number(s.dataset.count), 0);
+    if (one(c, 'fx-join')) tap(one(c, 'fx-join'));
+    tap(findAll(c, 'fx-token').find((t) => Number(t.dataset.value) !== value));
+  },
   moreLess: (c) => {
     const towers = findAll(c, 'mm-tower');
     const counts = towers.map((t) => Number(findAll(t, 'block-stack')[0].dataset.count));
@@ -337,13 +345,17 @@ test('a wrong answer plays no sound at all', () => {
     play() { played.push(this.src); return Promise.resolve(); }
   };
   try {
-    for (const id of ['shapes', 'colours', 'patterns']) {
+    // takeAway, traceShapes and traceGlyphs have no wrong answer to give; countpop only has one in its look-and-pick rounds.
+    const withWrongAnswers = ['memory', 'shapes', 'colours', 'letters', 'firstSounds', 'patterns', 'wordBuilder', 'feedx', 'wordProblem', 'moreLess', 'numberTrain'];
+    assert.deepEqual(withWrongAnswers.slice().sort(), Object.keys(stumble).sort());
+    for (const id of withWrongAnswers) {
       const container = makeContainer();
       const handle = GAMES[id].play(container, 3, () => {});
       mock.timers.tick(400);
       played.length = 0;
       stumble[id](container);
-      assert.deepEqual(played, [`assets/audio/kenney-click2.wav`], `${id} plays only the tap sound`);
+      assert.ok(played.length >= 1, `${id} made a tap sound`);
+      assert.ok(played.every((src) => src === 'assets/audio/kenney-click2.wav'), `${id} plays only the tap sound: ${played}`);
       handle.stop();
     }
   } finally {

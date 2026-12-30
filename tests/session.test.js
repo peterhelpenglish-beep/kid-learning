@@ -61,6 +61,15 @@ test('every game has a mission card and the home mission follows today\'s plan',
  Object.values(GAME_INFO).forEach(g=>{assert.ok(g.icon&&g.name&&g.detail)});
 });
 
+test('mission cards describe the reworked games and every game has its own icon',()=>{
+ assert.equal(GAME_INFO.countpop.detail,'Build the number');
+ assert.equal(GAME_INFO.feedx.detail,'Join and split blocks');
+ assert.equal(GAME_INFO.takeAway.icon,'🦖');
+ assert.equal(GAME_INFO.feedx.icon,'🍎');
+ const icons=Object.values(GAME_INFO).map(g=>g.icon);
+ assert.equal(new Set(icons).size,icons.length);
+});
+
 test('world pools match the roadmap and every game is reachable once per world, never twice in one session',()=>{
  assert.deepEqual(WORLD_GAMES,[
   ['countpop','feedx','memory','colours','moreLess','numberTrain'],

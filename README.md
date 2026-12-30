@@ -19,7 +19,7 @@ A gentle learning adventure for young children. Dino explores a friendly prehist
 4. Rainbow Sky Island — CVC words, little story problems and tracing letters and numbers.
 
 ## Games
-Numbers are concrete block stacks (rows of five, filled from the bottom left) that the child builds, joins and splits, always shown with a printed numeral and colour. Everything works with a single tap; no dragging.
+Numbers are concrete block stacks (rows of five, filled from the bottom left) that the child builds, joins and splits, shown with a printed numeral and a colour wherever the number is not the answer (a quick look at a stack, a missing car or a left-over stack hides it); colour is never the only cue. Everything works with a single tap; no dragging.
 
 | Game | What it teaches |
 | --- | --- |

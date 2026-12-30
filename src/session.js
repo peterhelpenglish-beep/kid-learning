@@ -52,8 +52,8 @@ export const WORLD_GAMES = [
   ['wordBuilder','wordProblem','letters','takeAway','traceGlyphs','patterns'],
 ];
 export const GAME_INFO = {
-  countpop: { icon: '🔢', name: 'Count & Pop', detail: 'Find and count dino eggs' },
-  feedx: { icon: '🍎', name: 'Feed Dino', detail: 'Help Dino with little sums' },
+  countpop: { icon: '🔢', name: 'Count & Pop', detail: 'Build the number' },
+  feedx: { icon: '🍎', name: 'Feed Dino', detail: 'Join and split blocks' },
   memory: { icon: '🃏', name: 'Memory Match', detail: 'Find the matching pairs' },
   shapes: { icon: '🔺', name: 'Shape Hunt', detail: 'Spot the shapes' },
   colours: { icon: '🎨', name: 'Colour Quest', detail: 'Find the colours' },
@@ -63,7 +63,7 @@ export const GAME_INFO = {
   wordBuilder: { icon: '🧱', name: 'Word Builder', detail: 'Build little words' },
   traceShapes: { icon: '✏️', name: 'Trace Shapes', detail: 'Trace along the dots' },
   traceGlyphs: { icon: '🔡', name: 'Trace Letters', detail: 'Trace numbers and letters' },
-  takeAway: { icon: '🍎', name: 'Dino Eats Blocks', detail: 'Take blocks away' },
+  takeAway: { icon: '🦖', name: 'Dino Eats Blocks', detail: 'Take blocks away' },
   moreLess: { icon: '⚖️', name: 'Tall Towers', detail: 'Which tower has more?' },
   numberTrain: { icon: '🚂', name: 'Number Train', detail: 'Build the missing car' },
   wordProblem: { icon: '🧮', name: 'Dino Stories', detail: 'Solve a little story' },
