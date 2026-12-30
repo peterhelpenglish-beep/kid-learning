@@ -59,12 +59,15 @@ function syncQuietly(storage) {
 let storage = null;
 let renderedDate = '';
 let busy = false;
-// If saving fails, do not ask the child for the diagnosis again within this page load.
 let placedThisLoad = false;
 
 function restart() {
   placedThisLoad = false;
   start();
+}
+
+function dinoMarkup(className = 'dino-mark') {
+  return '<div class="' + className + '"><svg viewBox="0 0 200 246" aria-hidden="true"><ellipse cx="100" cy="178" rx="66" ry="57" fill="#7BBC84"/><ellipse cx="100" cy="104" rx="72" ry="64" fill="#81C68A" stroke="#356B4D" stroke-width="4"/><path d="M42 59L59 27 78 63M78 49L101 15 119 60M119 58L143 30 151 76" fill="#EAB66B" stroke="#356B4D" stroke-width="4"/><ellipse cx="74" cy="98" rx="11" ry="14" fill="#fff"/><ellipse cx="122" cy="98" rx="11" ry="14" fill="#fff"/><circle cx="77" cy="102" r="5" fill="#263D36"/><circle cx="125" cy="102" r="5" fill="#263D36"/><path d="M91 126Q105 136 119 125" fill="none" stroke="#356B4D" stroke-width="4" stroke-linecap="round"/></svg></div>';
 }
 
 export function start() {
@@ -97,19 +100,22 @@ export function start() {
     return;
   }
 
+  const state = loadState(storage);
   const screen = document.createElement('div');
-  screen.className = 'screen';
+  screen.className = 'screen home-screen';
+  const identity = document.createElement('div');
+  identity.className = 'brand';
+  identity.innerHTML = dinoMarkup() + '<div><h1 class="title">Dino Adventurer</h1><p class="subtitle">Little steps, big discoveries!</p></div>';
+  attachParentAccess(identity, app, storage, restart);
 
-  const title = document.createElement('h1');
-  title.className = 'title';
-  title.textContent = 'X Learning';
-  attachParentAccess(title, app, storage, restart);
+  const progress = document.createElement('p');
+  progress.className = 'subtitle';
+  progress.textContent = '★ ' + state.stars + '  ·  Explorer level ' + (Math.floor(state.xp / 30) + 1);
 
   const button = document.createElement('button');
   button.className = 'btn';
   button.type = 'button';
-  button.textContent = 'Start';
-
+  button.textContent = 'Start exploring';
   let started = false;
   button.addEventListener('click', () => {
     if (started) return;
@@ -119,8 +125,7 @@ export function start() {
     unlockAudio();
     runSession(app, storage, new Date(), { onDone, onChange: restart });
   });
-
-  screen.append(title, button);
+  screen.append(identity, progress, button);
   app.append(screen);
 }
 
