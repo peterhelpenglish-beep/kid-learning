@@ -10,7 +10,7 @@ const NOW = new Date(2026, 11, 30, 10, 0);
 const DATE = '2026-12-30';
 const PATTERNS = ['🍃🌼🍃🌼🍃🌼', '🔴🔵🔵🔴🔵🔵', '⭐⭐🌙⭐⭐🌙', '🍎🍌🍇🍎🍌🍇', '🦕🦖🦕🦖🦕🦖', '🐚🪨🌊🐚🪨🌊'].map((p) => [...p]);
 const WORDS = { '🐱': 'CAT', '🐶': 'DOG', '☀️': 'SUN', '🎩': 'HAT', '🚌': 'BUS', '🖊️': 'PEN', '☕': 'CUP', '🐷': 'PIG', '🛏️': 'BED', '🗺️': 'MAP', '🦊': 'FOX', '🦇': 'BAT' };
-const INITIAL = { '🍎': 'A', '⚽': 'B', '🐱': 'C', '🐶': 'D', '🥚': 'E', '🐟': 'F', '🦒': 'G', '🎩': 'H' };
+const INITIAL = Object.fromEntries(Array.from('ABCDEFGHIJKLMNOPQRSTUVWXYZ', (l, i) => [['🍎', '⚽', '🐱', '🐶', '🥚', '🐟', '🦒', '🎩', '🍦', '🧃', '🪁', '🦁', '🌙', '👃', '🐙', '🐷', '👸', '🌈', '☀️', '🌳', '☂️', '🚐', '💧', '🩻', '🪀', '🦓'][i], l]));
 
 let restore;
 beforeEach(() => {
@@ -51,8 +51,8 @@ const solve = {
     findAll(c, 'colour-piece').filter((b) => b.attrs['aria-label'] === target).forEach((b) => tap(b));
   }],
   letters: ['letter-game', (c) => {
-    const target = one(c, 'letter-big').textContent;
-    tap(findAll(c, 'letter-tile').find((b) => b.textContent === target));
+    const target = one(c, 'letter-big').textContent.toLowerCase();
+    tap(findAll(c, 'letter-tile').find((b) => b.textContent.toLowerCase() === target));
   }],
   firstSounds: ['sound-game', (c) => {
     const target = INITIAL[one(c, 'sound-object').textContent];
@@ -105,8 +105,8 @@ const stumble = {
     tap(findAll(c, 'colour-piece').find((b) => b.attrs['aria-label'] !== target));
   },
   letters: (c) => {
-    const target = one(c, 'letter-big').textContent;
-    tap(findAll(c, 'letter-tile').find((b) => b.textContent !== target));
+    const target = one(c, 'letter-big').textContent.toLowerCase();
+    tap(findAll(c, 'letter-tile').find((b) => b.textContent.toLowerCase() !== target));
   },
   firstSounds: (c) => {
     const target = INITIAL[one(c, 'sound-object').textContent];
@@ -255,6 +255,20 @@ test('wordBuilder: a wrong letter keeps the placed letters, and two misses highl
   assert.equal(filled(), `${word.slice(0, 2)}_`);
   assert.equal(findAll(container, 'hint').length, 0);
   assert.equal(findAll(container, 'word-reset').length + findAll(container, 'word-check').length, 0);
+});
+
+test('letters and firstSounds: two misses highlight the right tile, then the round still scores as slipped', () => {
+  for (const id of ['letters', 'firstSounds']) {
+    const container = makeContainer();
+    const handle = GAMES[id].play(container, 3, () => {});
+    mock.timers.tick(400);
+    stumble[id](container);
+    assert.equal(findAll(container, 'hint').length, 0, `${id} no hint after one miss`);
+    stumble[id](container);
+    assert.equal(findAll(container, 'hint').length, 1, `${id} hint after two misses`);
+    solve[id][1](container);
+    assert.equal(handle.stop().stars, 1);
+  }
 });
 
 test('a wrong answer plays no sound at all', () => {

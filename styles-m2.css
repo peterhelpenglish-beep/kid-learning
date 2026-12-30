@@ -114,6 +114,7 @@
   box-shadow:0 6px 0 #b8d0aa;color:#376a4e;font-size:clamp(31px,5vw,48px);font-weight:1000;
 }
 .letter-tile.correct { background:#d4efc2;box-shadow:0 3px 0 #a2cc8d; }
+.letter-tile.hint { box-shadow:0 0 0 6px #ffe18a,0 6px 0 #b8d0aa; }
 .letter-tile.wrong { animation:wiggle-wrong .28s ease;filter:grayscale(.5); }
 
 /* First Sounds */
