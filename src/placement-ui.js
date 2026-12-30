@@ -7,6 +7,7 @@ import { buildQuestions, scorePlacement, shouldStop, savePlacement } from './pla
 
 export const NEXT_MS = 900;
 export const DONE_MS = 2500;
+export const TAP_GUARD_MS = 400;
 
 function robotBox(storage, className) {
   const box = el('div', className);
@@ -82,19 +83,24 @@ export function runPlacement(container, storage, now, onDone, rng = Math.random)
     const tray = el('div', 'fx-tray');
     const status = el('div', 'pl-text pl-status', '');
     const { prompt, speech } = promptFor(q);
-    stage.append(prompt, status);
+    // Tapping X repeats the question, so it is playable without reading or sound.
+    const robot = robotBox(storage, 'robot-small pl-robot');
+    robot.addEventListener('click', () => life.say(speech));
+    stage.append(robot, prompt, status);
     root.append(dots, stage, tray);
     container.innerHTML = '';
     container.append(root);
     life.say(speech);
 
     let answered = false;
+    let ready = false;
+    life.later(() => { ready = true; }, TAP_GUARD_MS);
     q.choices.forEach((value) => {
       const choice = el('button', 'token pl-choice', String(value));
       choice.type = 'button';
       choice.dataset.value = String(value);
       choice.addEventListener('click', () => {
-        if (answered || life.finished || !tryTap()) return;
+        if (!ready || answered || life.finished || !tryTap()) return;
         answered = true;
         answers.push({ kind: q.kind, correct: value === q.answer });
         status.textContent = 'Okay!';

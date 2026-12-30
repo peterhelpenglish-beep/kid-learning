@@ -62,7 +62,7 @@ function levelSelect(options) {
 
 let current = null;
 
-// onChange runs once on Close if the placement was changed here.
+// onChange runs right after the placement is changed here; the form stays on top of the re-rendered screen.
 export function openParentForm(host, storage, rng = Math.random, onChange = null) {
   if (current) current.remove();
   const overlay = el('div', 'parent-form');
@@ -70,11 +70,13 @@ export function openParentForm(host, storage, rng = Math.random, onChange = null
   overlay.append(panel);
   host.append(overlay);
   current = overlay;
-  let changed = false;
-  const close = button('pf-close', 'Close', () => {
+  const close = button('pf-close', 'Đóng', () => overlay.remove());
+  const changedPlacement = () => {
+    if (!onChange) return;
+    onChange();
     overlay.remove();
-    if (changed && onChange) onChange();
-  });
+    host.append(overlay);
+  };
 
   function showGate() {
     const gate = makeGate(rng);
@@ -95,20 +97,23 @@ export function openParentForm(host, storage, rng = Math.random, onChange = null
     const status = el('div', 'pf-status', '');
     const save = button('pf-save', 'Save', () => {
       const value = String(url.value).trim();
-      status.textContent = isValidSheetUrl(value) && saveSheetUrl(storage, value) ? 'Saved' : 'Invalid link';
+      status.textContent = isValidSheetUrl(value) && saveSheetUrl(storage, value) ? 'Đã lưu' : 'Link không hợp lệ';
     });
     const countSelect = levelSelect(PARENT_COUNT_LEVELS);
     const addSelect = levelSelect(PARENT_ADD_LEVELS);
     const levelStatus = el('div', 'pf-status pf-level-status', '');
     const saveLevels = button('pf-level-save', 'Lưu mức', () => {
       savePlacement(storage, 'parent', { count: Number(countSelect.value), feed: Number(addSelect.value) }, isoDateLocal(new Date()));
-      changed = true;
       levelStatus.textContent = 'Đã lưu';
+      changedPlacement();
     });
     const redo = button('pf-redo', 'Làm lại chẩn đoán', () => {
       saveState(storage, { ...loadState(storage), placement: null });
-      changed = true;
-      levelStatus.textContent = 'Bé sẽ chơi chẩn đoán lại';
+      const today = isoDateLocal(new Date());
+      levelStatus.textContent = loadState(storage).lastSessionDate === today
+        ? 'Bé sẽ chơi chẩn đoán từ ngày mai'
+        : 'Bé sẽ chơi chẩn đoán lại';
+      changedPlacement();
     });
     panel.innerHTML = '';
     const actions = el('div', 'pf-actions');

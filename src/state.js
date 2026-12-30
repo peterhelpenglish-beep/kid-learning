@@ -65,6 +65,16 @@ export function loadState(storage) {
   }
 }
 
+// True for a state saved before placement existed (no placement key at all), not for a parent redo (key is null).
+export function hasPlacementKey(storage) {
+  try {
+    const parsed = JSON.parse(storage.getItem(KEY));
+    return Boolean(parsed) && typeof parsed === 'object' && 'placement' in parsed;
+  } catch {
+    return false;
+  }
+}
+
 export function saveState(storage, state) {
   try {
     storage.setItem(KEY, JSON.stringify(state));

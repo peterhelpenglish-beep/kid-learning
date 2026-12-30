@@ -288,6 +288,8 @@ html, body {
 
 /* Session screens */
 .robot-big { width: min(300px, 38vh); }
+.robot-small { width: min(110px, 15vh); cursor: pointer; }
+.robot-small svg { width: 100%; height: auto; display: block; }
 .robot-big svg { width: 100%; height: auto; display: block; }
 .locked-stars { font-size: 72px; font-weight: 700; color: var(--gold); line-height: 1; }
 .locked-hint { margin: 0; max-width: 560px; padding: 0 24px; font-size: 36px; line-height: 1.3; color: var(--cream); }

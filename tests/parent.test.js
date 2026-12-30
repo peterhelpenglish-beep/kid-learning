@@ -1,5 +1,6 @@
 import { test, beforeEach, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
+import { PARENT_COUNT_LEVELS, PARENT_ADD_LEVELS } from '../src/placement.js';
 import { makeGate, attachLongPress, openParentForm, attachParentAccess, HOLD_MS } from '../src/parent.js';
 import { getSheetUrl } from '../src/config.js';
 import { loadState } from '../src/state.js';
@@ -91,25 +92,25 @@ function solveGate(host) {
   one(host, 'pf-ok').fire('click');
 }
 
-test('a valid link is saved and reported as Saved', () => {
+test('a valid link is saved and reported as Đã lưu', () => {
   const host = makeContainer();
   const s = fakeStorage();
   openParentForm(host, s, () => 0.3);
   solveGate(host);
   one(host, 'pf-url').value = `  ${GOOD}  `;
   one(host, 'pf-save').fire('click');
-  assert.equal(one(host, 'pf-status').textContent, 'Saved');
+  assert.equal(one(host, 'pf-status').textContent, 'Đã lưu');
   assert.equal(getSheetUrl(s), GOOD);
 });
 
-test('an invalid link is rejected, shows Invalid link and is not stored', () => {
+test('an invalid link is rejected, shows Link không hợp lệ and is not stored', () => {
   const host = makeContainer();
   const s = fakeStorage();
   openParentForm(host, s, () => 0.3);
   solveGate(host);
   one(host, 'pf-url').value = 'https://evil.example/x';
   one(host, 'pf-save').fire('click');
-  assert.equal(one(host, 'pf-status').textContent, 'Invalid link');
+  assert.equal(one(host, 'pf-status').textContent, 'Link không hợp lệ');
   assert.equal(getSheetUrl(s), '');
 });
 
@@ -148,18 +149,18 @@ test('saving levels stores difficulty and a parent placement and queues placemen
   openParentForm(host, s, () => 0.3);
   solveGate(host);
   const [count, add] = findAll(host, 'pf-select');
-  assert.deepEqual(count.children.map((o) => o.value), ['1', '3', '7']);
-  assert.deepEqual(add.children.map((o) => o.value), ['1', '3', '5']);
-  count.value = '7';
-  add.value = '3';
+  assert.deepEqual(count.children.map((o) => o.value), PARENT_COUNT_LEVELS.map((o) => String(o.level)));
+  assert.deepEqual(add.children.map((o) => o.value), PARENT_ADD_LEVELS.map((o) => String(o.level)));
+  count.value = String(PARENT_COUNT_LEVELS[2].level);
+  add.value = String(PARENT_ADD_LEVELS[1].level);
   one(host, 'pf-level-save').fire('click');
   const state = loadState(s);
-  assert.deepEqual(state.difficulty, { count: 7, feed: 3 });
+  assert.deepEqual(state.difficulty, { count: PARENT_COUNT_LEVELS[2].level, feed: PARENT_ADD_LEVELS[1].level });
   assert.equal(state.placement.mode, 'parent');
   assert.match(state.placement.date, /^\d{4}-\d{2}-\d{2}$/);
   assert.deepEqual([state.stars, state.xp, state.sessions, state.lastSessionDate], [0, 0, 0, null]);
   const queue = JSON.parse(s.getItem('xk.queue'));
-  assert.deepEqual(queue.map((e) => [e.type, e.data]), [['placement_done', { mode: 'parent', count: 7, feed: 3 }]]);
+  assert.deepEqual(queue.map((e) => [e.type, e.data]), [['placement_done', { mode: 'parent', count: PARENT_COUNT_LEVELS[2].level, feed: PARENT_ADD_LEVELS[1].level }]]);
 });
 
 test('the redo button clears placement but keeps progress and difficulty', () => {
@@ -176,19 +177,54 @@ test('the redo button clears placement but keeps progress and difficulty', () =>
   assert.deepEqual([state.stars, state.xp, state.difficulty], [8, 20, { count: 4, feed: 2 }]);
 });
 
-test('onChange runs on Close only when the placement changed', () => {
+test('the close button is labelled Đóng', () => {
+  const host = makeContainer();
+  openParentForm(host, fakeStorage());
+  assert.equal(one(host, 'pf-close').textContent, 'Đóng');
+});
+
+test('onChange runs right after saving levels or redo, not on Close', () => {
   const s = fakeStorage();
   let calls = 0;
-  let host = makeContainer();
+  const host = makeContainer();
   openParentForm(host, s, () => 0.3, () => { calls += 1; });
   solveGate(host);
   one(host, 'pf-close').fire('click');
   assert.equal(calls, 0);
-  host = makeContainer();
   openParentForm(host, s, () => 0.3, () => { calls += 1; });
   solveGate(host);
   one(host, 'pf-level-save').fire('click');
-  assert.equal(calls, 0);
-  one(host, 'pf-close').fire('click');
   assert.equal(calls, 1);
+  one(host, 'pf-redo').fire('click');
+  assert.equal(calls, 2);
+  one(host, 'pf-close').fire('click');
+  assert.equal(calls, 2);
+});
+
+test('the form stays on screen with its status after onChange re-renders the host', () => {
+  const s = fakeStorage();
+  const host = makeContainer();
+  const rerender = () => { host.innerHTML = ''; };
+  openParentForm(host, s, () => 0.3, rerender);
+  solveGate(host);
+  one(host, 'pf-level-save').fire('click');
+  assert.equal(findAll(host, 'parent-form').length, 1);
+  assert.equal(one(host, 'pf-level-status').textContent, 'Đã lưu');
+});
+
+test('redo says the diagnosis is tomorrow when today is locked, otherwise right away', () => {
+  const today = new Date();
+  const pad = (v) => String(v).padStart(2, '0');
+  const iso = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
+  const redoStatus = (state) => {
+    const s = fakeStorage();
+    s.setItem('xk.state', JSON.stringify(state));
+    const host = makeContainer();
+    openParentForm(host, s, () => 0.3);
+    solveGate(host);
+    one(host, 'pf-redo').fire('click');
+    return one(host, 'pf-level-status').textContent;
+  };
+  assert.equal(redoStatus({ sessions: 1, lastSessionDate: iso }), 'Bé sẽ chơi chẩn đoán từ ngày mai');
+  assert.equal(redoStatus({ sessions: 1, lastSessionDate: '2020-01-01' }), 'Bé sẽ chơi chẩn đoán lại');
 });

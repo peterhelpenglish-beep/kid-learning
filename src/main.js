@@ -4,6 +4,7 @@ import { flush } from './sync.js';
 import { getSheetUrl, saveSheetUrl, readSheetFromHash } from './config.js';
 import { attachParentAccess, openParentForm } from './parent.js';
 import { loadState } from './state.js';
+import { adoptExistingPlayer } from './placement.js';
 import { showFirstRun, runPlacement } from './placement-ui.js';
 
 export function getStorage(win = globalThis.window) {
@@ -58,6 +59,13 @@ function syncQuietly(storage) {
 let storage = null;
 let renderedDate = '';
 let busy = false;
+// If saving fails, do not ask the child for the diagnosis again within this page load.
+let placedThisLoad = false;
+
+function restart() {
+  placedThisLoad = false;
+  start();
+}
 
 export function start() {
   const app = document.getElementById('app');
@@ -69,21 +77,23 @@ export function start() {
   };
   renderedDate = isoDateLocal(new Date());
   syncQuietly(storage);
+  adoptExistingPlayer(storage, isoDateLocal(new Date()));
 
   if (isLockedToday(storage, new Date())) {
-    runSession(app, storage, new Date());
+    runSession(app, storage, new Date(), { onChange: restart });
     return;
   }
 
-  if (!loadState(storage).placement) {
+  if (!placedThisLoad && !loadState(storage).placement) {
     showFirstRun(app, storage, () => {
       busy = true;
       unlockAudio();
       runPlacement(app, storage, new Date(), () => {
         busy = false;
+        placedThisLoad = true;
         start();
       });
-    }, () => openParentForm(app, storage, Math.random, start));
+    }, () => openParentForm(app, storage, Math.random, restart));
     return;
   }
 
@@ -93,7 +103,7 @@ export function start() {
   const title = document.createElement('h1');
   title.className = 'title';
   title.textContent = 'X Learning';
-  attachParentAccess(title, app, storage, start);
+  attachParentAccess(title, app, storage, restart);
 
   const button = document.createElement('button');
   button.className = 'btn';
@@ -107,7 +117,7 @@ export function start() {
     busy = true;
     app.innerHTML = '';
     unlockAudio();
-    runSession(app, storage, new Date(), { onDone });
+    runSession(app, storage, new Date(), { onDone, onChange: restart });
   });
 
   screen.append(title, button);

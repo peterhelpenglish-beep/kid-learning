@@ -7,11 +7,15 @@ import {
 
 const DRAG_START_PX = 12;
 
+export function maxSum(level) {
+  return level >= 6 ? 10 : Math.min(10, 3 + level);
+}
+
 export function makeRound(level, rng) {
-  const maxSum = level >= 6 ? 10 : Math.min(10, 3 + level);
-  const maxB = level >= 6 ? maxSum - 1 : level - 1;
+  const top = maxSum(level);
+  const maxB = level >= 6 ? top - 1 : level - 1;
   const b = randInt(rng, 0, maxB);
-  const a = randInt(rng, 1, maxSum - b);
+  const a = randInt(rng, 1, top - b);
   return { a, b, answer: a + b };
 }
 

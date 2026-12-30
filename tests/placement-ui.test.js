@@ -1,6 +1,6 @@
 import { test, beforeEach, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
-import { runPlacement, showFirstRun, NEXT_MS, DONE_MS } from '../src/placement-ui.js';
+import { runPlacement, showFirstRun, NEXT_MS, DONE_MS, TAP_GUARD_MS } from '../src/placement-ui.js';
 import { buildQuestions } from '../src/placement.js';
 import { loadState, saveState } from '../src/state.js';
 import { installFakeDom, findAll, makeContainer } from './helpers/fake-dom.js';
@@ -28,6 +28,7 @@ afterEach(() => {
 });
 
 function answer(container, value) {
+  mock.timers.tick(TAP_GUARD_MS);
   findAll(container, 'pl-choice').find((c) => Number(c.dataset.value) === value).fire('click');
   mock.timers.tick(NEXT_MS);
 }
@@ -73,6 +74,7 @@ test('two wrong answers in a row end the placement early and keep the lowest lev
 test('placement is neutral: no star changes, no wrong message, no session progress', () => {
   const { storage, container, questions } = setup();
   const q = questions[0];
+  mock.timers.tick(TAP_GUARD_MS);
   findAll(container, 'pl-choice').find((c) => Number(c.dataset.value) !== q.answer).fire('click');
   const text = findAll(container, 'pl-status')[0].textContent;
   assert.equal(text, 'Okay!');
@@ -86,6 +88,7 @@ test('placement is neutral: no star changes, no wrong message, no session progre
 
 test('answers are ignored while the next question is pending and choices are 3 buttons', () => {
   const { container, questions } = setup();
+  mock.timers.tick(TAP_GUARD_MS);
   const choices = findAll(container, 'pl-choice');
   assert.equal(choices.length, 3);
   choices.find((c) => Number(c.dataset.value) === questions[0].answer).fire('click');
@@ -99,6 +102,7 @@ test('stop() cancels pending steps so nothing is saved', () => {
   const storage = fakeStorage();
   const container = makeContainer();
   const handle = runPlacement(container, storage, NOW, () => {}, seeded(3));
+  mock.timers.tick(TAP_GUARD_MS);
   const first = findAll(container, 'pl-choice')[0];
   first.fire('click');
   handle.stop();
@@ -120,4 +124,38 @@ test('first-run screen greets as X and wires both buttons', () => {
   parent.fire('click');
   assert.deepEqual(calls, ['play', 'parent']);
   assert.ok(screen.classes.has('first-run'));
+});
+
+test('taps in the first 400 ms of a question are ignored, so a double tap on Play is not an answer', () => {
+  assert.equal(TAP_GUARD_MS, 400);
+  const { container, questions } = setup();
+  const right = () => findAll(container, 'pl-choice').find((c) => Number(c.dataset.value) === questions[0].answer);
+  right().fire('click');
+  mock.timers.tick(TAP_GUARD_MS - 1);
+  right().fire('click');
+  assert.equal(findAll(container, 'pl-status')[0].textContent, '');
+  mock.timers.tick(1);
+  right().fire('click');
+  assert.equal(findAll(container, 'pl-status')[0].textContent, 'Okay!');
+  mock.timers.tick(NEXT_MS);
+  assert.equal(findAll(container, 'star-pip').filter((p) => p.classes.has('on')).length, 1);
+  findAll(container, 'pl-choice')[0].fire('click');
+  assert.equal(findAll(container, 'star-pip').filter((p) => p.classes.has('on')).length, 1);
+  assert.equal(findAll(container, 'pl-status')[0].textContent, '');
+});
+
+test('tapping the robot repeats the spoken question', () => {
+  const spoken = [];
+  globalThis.speechSynthesis = { cancel() {}, speak: (u) => spoken.push(u.text), getVoices: () => [] };
+  globalThis.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; } };
+  try {
+    const { container } = setup();
+    assert.equal(spoken.length, 1);
+    const robot = findAll(container, 'pl-robot')[0];
+    robot.fire('click');
+    assert.deepEqual(spoken, [spoken[0], spoken[0]]);
+  } finally {
+    delete globalThis.speechSynthesis;
+    delete globalThis.SpeechSynthesisUtterance;
+  }
 });

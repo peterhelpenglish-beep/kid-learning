@@ -67,13 +67,13 @@ function robotBox(state, className) {
   return box;
 }
 
-function showLocked(container, state, announce, storage) {
+function showLocked(container, state, announce, storage, onChange) {
   const screen = el('div', 'screen locked');
   const robot = robotBox(state, 'robot-big wave');
   const title = el('h1', 'title', 'See you tomorrow!');
   if (storage) {
-    attachParentAccess(robot, container, storage);
-    attachParentAccess(title, container, storage);
+    attachParentAccess(robot, container, storage, onChange);
+    attachParentAccess(title, container, storage, onChange);
   }
   screen.append(robot);
   screen.append(title);
@@ -140,9 +140,9 @@ function playActivity(container, game, level, watchdogMs, armor) {
 
 let running = false;
 
-function lockedFallback(container, state, storage) {
+function lockedFallback(container, state, storage, onChange) {
   try {
-    showLocked(container, state, false, storage);
+    showLocked(container, state, false, storage, onChange);
   } catch {
     try {
       container.textContent = 'See you tomorrow!';
@@ -157,7 +157,7 @@ export function runSession(container, storage, now, options = {}) {
   const date = isoDateLocal(now);
   let state = loadState(storage);
   if (isLocked(state, date)) {
-    lockedFallback(container, state, storage);
+    lockedFallback(container, state, storage, options.onChange);
     return;
   }
   running = true;
@@ -201,10 +201,10 @@ export function runSession(container, storage, now, options = {}) {
     });
     if (levelForXp(state.xp) > levelBefore) await showLevelUp(container, state, levelUpMs);
     await showCalm(container, calmMs);
-    showLocked(container, state, true, storage);
+    showLocked(container, state, true, storage, options.onChange);
   })()
     .catch(() => {
-      lockedFallback(container, state, storage);
+      lockedFallback(container, state, storage, options.onChange);
     })
     .finally(() => {
       running = false;

@@ -1,8 +1,8 @@
-import { test, beforeEach, afterEach } from 'node:test';
+import { test, beforeEach, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { runSession, planSession, needsRefresh } from '../src/session.js';
 import { loadState, saveState } from '../src/state.js';
-import { installFakeDom, makeContainer } from './helpers/fake-dom.js';
+import { installFakeDom, makeContainer, findAll } from './helpers/fake-dom.js';
 
 const fakeStorage = (init) => {
   const m = new Map(init ? Object.entries(init) : []);
@@ -208,4 +208,24 @@ test('a fresh child plays in the training armor', async () => {
 test('the level-up screen lasts 1800 ms by default', async () => {
   const mod = await import('../src/session.js');
   assert.equal(mod.LEVEL_UP_MS, 1800);
+});
+
+test('the locked screen passes onChange to the parent form so redo re-renders', () => {
+  mock.timers.enable({ apis: ['setTimeout'] });
+  try {
+    const storage = fakeStorage();
+    saveState(storage, { ...loadState(storage), sessions: 1, lastSessionDate: DATE });
+    const container = makeContainer();
+    let changes = 0;
+    runSession(container, storage, NOW, { onChange: () => { changes += 1; } });
+    findAll(container, 'robot-big')[0].fire('pointerdown');
+    mock.timers.tick(3000);
+    const sum = findAll(container, 'pf-question')[0].textContent.match(/\d+/g).map(Number).reduce((a, b) => a + b, 0);
+    findAll(container, 'pf-answer')[0].value = String(sum);
+    findAll(container, 'pf-ok')[0].fire('click');
+    findAll(container, 'pf-redo')[0].fire('click');
+    assert.equal(changes, 1);
+  } finally {
+    mock.timers.reset();
+  }
 });

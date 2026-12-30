@@ -1,6 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildQuestions, scorePlacement, shouldStop, savePlacement } from '../src/placement.js';
+import {
+  buildQuestions, scorePlacement, shouldStop, savePlacement, adoptExistingPlayer,
+  PARENT_COUNT_LEVELS, PARENT_ADD_LEVELS,
+} from '../src/placement.js';
+import { maxTarget } from '../src/games/countpop.js';
+import { maxSum } from '../src/games/feedx.js';
 import { loadState, saveState } from '../src/state.js';
 
 const fake = () => {
@@ -99,4 +104,69 @@ test('savePlacement stores levels and placement, queues one event and leaves pro
   assert.equal(queue[0].type, 'placement_done');
   assert.deepEqual(queue[0].data, { mode: 'child', count: 5, feed: 3 });
   assert.match(queue[0].at, /^\d{4}-\d{2}-\d{2}T/);
+});
+
+const limitOf = (label) => Number(label.match(/(\d+)$/)[1]);
+const lowest = (fn, need) => {
+  for (let level = 1; level <= 10; level += 1) if (fn(level) >= need) return level;
+  return 10;
+};
+
+test('parent count options map to the lowest real level that covers the label', () => {
+  const [none, ...rest] = PARENT_COUNT_LEVELS;
+  assert.equal(none.level, 1);
+  assert.deepEqual(rest.map((o) => o.label), ['Đếm 1-10', 'Đếm 1-20']);
+  rest.forEach((o) => {
+    assert.equal(o.level, lowest(maxTarget, limitOf(o.label)), o.label);
+    assert.ok(maxTarget(o.level) >= limitOf(o.label), o.label);
+  });
+});
+
+test('parent addition options map to the lowest real level that covers the label', () => {
+  const [none, ...rest] = PARENT_ADD_LEVELS;
+  assert.equal(none.level, 1);
+  assert.deepEqual(rest.map((o) => o.label), ['Trong 5', 'Trong 10']);
+  rest.forEach((o) => {
+    assert.equal(o.level, lowest(maxSum, limitOf(o.label)), o.label);
+    assert.ok(maxSum(o.level) >= limitOf(o.label), o.label);
+  });
+});
+
+test('a child who counts the 7-10 question lands on a level that reaches 10', () => {
+  for (let mask = 0; mask < 16; mask += 1) {
+    const answers = ['count', 'count', 'count', 'numeral'].map((k, i) => ans(k, Boolean(mask & (1 << i))));
+    const { count } = scorePlacement(answers);
+    if (answers[2].correct) assert.ok(maxTarget(count) >= 10, `mask ${mask} -> level ${count}`);
+  }
+});
+
+const legacyStorage = (extra) => {
+  const s = fake();
+  s.setItem('xk.state', JSON.stringify({ stars: 4, difficulty: { count: 4, feed: 2 }, ...extra }));
+  return s;
+};
+
+test('adoptExistingPlayer marks players with progress as placed and keeps their difficulty', () => {
+  [{ sessions: 3 }, { xp: 10 }].forEach((extra) => {
+    const storage = legacyStorage(extra);
+    assert.equal(adoptExistingPlayer(storage, '2026-12-30'), true);
+    const s = loadState(storage);
+    assert.deepEqual(s.placement, { done: true, mode: 'child', date: '2026-12-30' });
+    assert.deepEqual(s.difficulty, { count: 4, feed: 2 });
+    assert.equal(storage.getItem('xk.queue'), null);
+  });
+});
+
+test('adoptExistingPlayer leaves new players, placed players and parent redo alone', () => {
+  const fresh = fake();
+  assert.equal(adoptExistingPlayer(fresh, '2026-12-30'), false);
+  assert.equal(loadState(fresh).placement, null);
+  assert.equal(adoptExistingPlayer(legacyStorage({}), '2026-12-30'), false);
+  const placed = legacyStorage({ sessions: 2, placement: { done: true, mode: 'parent', date: '2026-12-01' } });
+  assert.equal(adoptExistingPlayer(placed, '2026-12-30'), false);
+  assert.equal(loadState(placed).placement.mode, 'parent');
+  const redo = legacyStorage({ sessions: 2, xp: 20 });
+  saveState(redo, { ...loadState(redo), placement: null });
+  assert.equal(adoptExistingPlayer(redo, '2026-12-30'), false);
+  assert.equal(loadState(redo).placement, null);
 });
