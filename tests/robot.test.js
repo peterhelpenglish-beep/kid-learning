@@ -10,6 +10,7 @@ test('each explorer outfit renders the supplied Dino character with a stable out
     assert.ok(markup.startsWith('<div class="dino-avatar"'));
     assert.ok(markup.includes(`data-armor="${armor}"`));
     assert.ok(markup.includes('data-state="idle"'));
+    assert.ok(markup.includes('<img class="dino-outfit"'));
   });
 });
 
@@ -21,7 +22,7 @@ test('unknown outfit falls back to training', () => {
 
 test('character is original and contains no copyrighted character references', () => {
   ARMORS.forEach((armor) => {
-    assert.ok(!/spider|web|marvel/i.test(renderRobot(armor)));
+    assert.ok(!/spider|\bweb\b|marvel/i.test(renderRobot(armor)));
   });
 });
 

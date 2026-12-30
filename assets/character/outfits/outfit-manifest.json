@@ -1,0 +1,91 @@
+{
+  "version": 2,
+  "description": "Six unlockable Dino outfits for the Dino Adventurer progression. Use the same mascot character; change the outfit when the player reaches the listed level.",
+  "unlock_policy": "Unlock outfit N when the learner reaches level N. Level 1 is the starter outfit; levels 2–6 unlock one outfit each.",
+  "outfits": [
+    {
+      "id": "01_explorer",
+      "name": "Explorer",
+      "level": 1,
+      "unlock_level": 1,
+      "src": "assets/character/outfits/dino-outfit-01-explorer.webp",
+      "description": "starter explorer outfit; tan utility vest, red neckerchief and brown backpack",
+      "frame_size": [
+        512,
+        512
+      ],
+      "format": "webp",
+      "transparent_background": true
+    },
+    {
+      "id": "02_forest_gardener",
+      "name": "Forest Gardener",
+      "level": 2,
+      "unlock_level": 2,
+      "src": "assets/character/outfits/dino-outfit-02-forest-gardener.webp",
+      "description": "leafy green outfit with flower details and a leaf cap",
+      "frame_size": [
+        512,
+        512
+      ],
+      "format": "webp",
+      "transparent_background": true
+    },
+    {
+      "id": "03_river_ranger",
+      "name": "River Ranger",
+      "level": 3,
+      "unlock_level": 3,
+      "src": "assets/character/outfits/dino-outfit-03-river-ranger.webp",
+      "description": "blue river jacket, yellow rain boots and water-drop details",
+      "frame_size": [
+        512,
+        512
+      ],
+      "format": "webp",
+      "transparent_background": true
+    },
+    {
+      "id": "04_fossil_scientist",
+      "name": "Fossil Scientist",
+      "level": 4,
+      "unlock_level": 4,
+      "src": "assets/character/outfits/dino-outfit-04-fossil-scientist.webp",
+      "description": "cream field coat, specimen badge and explorer magnifying glass",
+      "frame_size": [
+        512,
+        512
+      ],
+      "format": "webp",
+      "transparent_background": true
+    },
+    {
+      "id": "05_sky_aviator",
+      "name": "Sky Aviator",
+      "level": 5,
+      "unlock_level": 5,
+      "src": "assets/character/outfits/dino-outfit-05-sky-aviator.webp",
+      "description": "blue flight jacket, aviator goggles and orange scarf",
+      "frame_size": [
+        512,
+        512
+      ],
+      "format": "webp",
+      "transparent_background": true
+    },
+    {
+      "id": "06_rainbow_hero",
+      "name": "Rainbow Hero",
+      "level": 6,
+      "unlock_level": 6,
+      "src": "assets/character/outfits/dino-outfit-06-rainbow-hero.webp",
+      "description": "rainbow cape, golden crown and star emblem",
+      "frame_size": [
+        512,
+        512
+      ],
+      "format": "webp",
+      "transparent_background": true
+    }
+  ]
+}

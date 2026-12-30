@@ -236,7 +236,7 @@ button:focus-visible { outline: 4px solid #ffbd45; outline-offset: 4px; }
 .wardrobe-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px; }
 .wardrobe-tile { display:flex; flex-direction:column; align-items:center; gap:5px; padding:14px 7px; border:1px solid #d7e7d1; border-radius:16px; background:#fff; text-align:center; }
 .wardrobe-tile.locked { opacity:.55; filter:grayscale(.5); }
-.wardrobe-symbol { font-size:26px; }
+.wardrobe-image { width:100%;max-width:120px;aspect-ratio:1;object-fit:contain; }
 .wardrobe-tile strong { color:#406b52; font-size:11px; }
 .wardrobe-tile small { color:#91a18f; font-size:9px; }
 .sticker-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; }

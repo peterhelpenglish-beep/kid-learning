@@ -4,14 +4,17 @@ const CACHE = PREFIX + (BUILD.startsWith('__') ? 'dev' : BUILD);
 
 const FILES = [
  './','index.html','styles.css','styles-m2.css','manifest.webmanifest','icons/icon.svg',
- 'assets/character/dino-atlas.webp','assets/character/sprite-manifest.json',
+ 'assets/character/dino-atlas.webp','assets/character/sprite-manifest.json','assets/character/outfits/outfit-manifest.json',
+ 'assets/character/outfits/dino-outfit-01-explorer.webp','assets/character/outfits/dino-outfit-02-forest-gardener.webp',
+ 'assets/character/outfits/dino-outfit-03-river-ranger.webp','assets/character/outfits/dino-outfit-04-fossil-scientist.webp',
+ 'assets/character/outfits/dino-outfit-05-sky-aviator.webp','assets/character/outfits/dino-outfit-06-rainbow-hero.webp',
  'assets/worlds/leafy-valley.webp','assets/worlds/pebble-river.webp','assets/worlds/fossil-garden.webp',
  'assets/worlds/rainbow-sky-island.webp','assets/worlds/world-manifest.json',
  'assets/voice/dino-greeting-cassidy.mp3','assets/voice/voice-manifest.json',
  'assets/audio/kenney-click2.wav','assets/audio/kenney-rollover1.wav',
  'assets/audio/kenney-pizzicato-jingle.ogg','assets/audio/kenney-hit-jingle.ogg',
  'src/main.js','src/session.js','src/state.js','src/levels.js','src/difficulty.js',
- 'src/speech.js','src/robot.js','src/sprite.js','src/sync.js','src/config.js','src/parent.js','src/placement.js','src/placement-ui.js',
+ 'src/speech.js','src/robot.js','src/sprite.js','src/outfits.js','src/sync.js','src/config.js','src/parent.js','src/placement.js','src/placement-ui.js',
  'src/games/common.js','src/games/countpop.js','src/games/feedx.js','src/games/memory.js','src/games/shapes.js',
  'src/games/colours.js','src/games/letters.js','src/games/first-sounds.js','src/games/patterns.js',
  'src/games/word-builder.js','src/games/trace-shapes.js'

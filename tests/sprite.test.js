@@ -40,5 +40,5 @@ test('the sprite is decorative and starts walking from the first walk frame', ()
 });
 
 test('reduced motion turns every sprite animation off', () => {
-  assert.match(read('styles-m2.css').toString(), /prefers-reduced-motion:reduce\) \{\s*\.dino-sprite \{ animation:none!important; \}/);
+  assert.match(read('styles-m2.css').toString(), /prefers-reduced-motion:reduce\) \{\s*\.dino-sprite,\.dino-outfit \{ animation:none!important; \}/);
 });

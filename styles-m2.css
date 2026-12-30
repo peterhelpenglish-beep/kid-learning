@@ -4,10 +4,11 @@
   flex:none;width:100%;aspect-ratio:1;background:url("assets/character/dino-atlas.webp") 0 0/400% 200% no-repeat;
   transform-origin:50% 95%;
 }
-.dino-sprite[data-state="idle"],.dino-sprite[data-state="point"] { animation:dino-idle 3.2s ease-in-out infinite; }
-.dino-sprite[data-state="think"] { animation:dino-think 2.8s ease-in-out infinite; }
-.dino-sprite[data-state="wave"] { animation:dino-wave .8s ease-in-out 3; }
-.dino-sprite[data-state="laugh"],.dino-sprite[data-state="celebrate"] { animation:dino-celebrate .55s ease-in-out 3; }
+.dino-outfit { flex:none;width:100%;height:100%;object-fit:contain;object-position:50% 100%;transform-origin:50% 95%;user-select:none;-webkit-user-drag:none; }
+.dino-sprite[data-state="idle"],.dino-sprite[data-state="point"],.dino-outfit[data-state="idle"],.dino-outfit[data-state="point"] { animation:dino-idle 3.2s ease-in-out infinite; }
+.dino-sprite[data-state="think"],.dino-outfit[data-state="think"] { animation:dino-think 2.8s ease-in-out infinite; }
+.dino-sprite[data-state="wave"],.dino-outfit[data-state="wave"] { animation:dino-wave .8s ease-in-out 3; }
+.dino-sprite[data-state="laugh"],.dino-sprite[data-state="celebrate"],.dino-outfit[data-state="laugh"],.dino-outfit[data-state="celebrate"] { animation:dino-celebrate .55s ease-in-out 3; }
 .dino-sprite[data-state="walk"] { animation:dino-walk .6s step-end infinite; }
 @keyframes dino-idle { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-4px)} }
 @keyframes dino-walk { 0%{background-position:33.333% 0} 50%{background-position:66.667% 0} }
@@ -175,6 +176,6 @@
  .trace-canvas { width:min(310px,78vw,38vh);height:min(310px,78vw,38vh);min-width:200px;min-height:200px; }
 }
 @media(prefers-reduced-motion:reduce) {
- .dino-sprite { animation:none!important; }
+ .dino-sprite,.dino-outfit { animation:none!important; }
  .word-tile.hint { animation:none!important; }
 }

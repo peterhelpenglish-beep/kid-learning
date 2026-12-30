@@ -1,5 +1,5 @@
 # World backgrounds
 
-Leafy Valley, Pebble River, Fossil Garden and Rainbow Sky Island are committed (320×213 WebP each). `world-manifest.json` maps the world ids used in the code to files; `styles-m2.css` shows them behind the matching scenes, with game controls as independent UI elements.
+Leafy Valley, Pebble River, Fossil Garden and Rainbow Sky Island are committed as portrait WebP files, each 1536×2048 (asset refresh v2). The full landscape scene sits in the sharp central area with a softly extended portrait fill. `world-manifest.json` maps the world ids used in the code to files; `styles-m2.css` shows them behind the matching scenes, with game controls as independent UI elements.
 
-The images are low resolution and look soft when they fill an iPad screen. A larger export under the same file names needs no code change.
+Keep the four file names unchanged.
