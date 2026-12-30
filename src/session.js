@@ -33,6 +33,8 @@ export const GAMES = {
   wordBuilder: { key: 'feed', play: playWordBuilder },
   traceShapes: { key: 'count', play: playTraceShapes },
 };
+// Only these two games steer the stored count/feed levels (placement and parent levels); the others just report.
+const ADAPTIVE = new Set(['countpop', 'feedx']);
 const WORLD_GAMES = [
   ['countpop','feedx','memory','colours'],
   ['countpop','feedx','letters','firstSounds'],
@@ -115,7 +117,7 @@ export function runSession(container,storage,now,options={}){
    const stars=Number.isFinite(result.stars)?Math.max(0,result.stars):0;
    enqueue(storage,{type:'activity_done',at:new Date().toISOString(),data:{game:id,correct:result.correct||0,total:result.total||0,stars,level:played}});
    state=addStars(state,stars);
-   state={...state,...updateDifficulty(state,key,result),todayProgress:{date,done:i+1}};
+   state={...state,...(ADAPTIVE.has(id)?updateDifficulty(state,key,result):{}),todayProgress:{date,done:i+1}};
    saveState(storage,state);
    if(i<activities-1)await showDanceBreak(container,state,danceBreakMs);
   }

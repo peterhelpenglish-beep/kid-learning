@@ -134,24 +134,45 @@ test('Count & Pop level rises only on every 2nd completed play', async () => {
   const levels = [];
   await run(makeContainer(), storage, NOW, { games: scripted([], levels) });
   const state = loadState(storage);
-  // Session 0 rotates through Count & Pop, Feed Dino and Memory; Count and Memory share the visual-skill track.
+  // Session 0 plays Count & Pop, Feed Dino and Memory; only the first two adapt the levels.
   assert.deepEqual(levels.filter(([k]) => k === 'count').map(([, l]) => l), [1, 1]);
-  assert.equal(state.countPlays, 2);
-  assert.equal(state.difficulty.count, 2);
+  assert.equal(state.countPlays, 1);
+  assert.equal(state.difficulty.count, 1);
   assert.equal(state.difficulty.feed, 2);
+});
+
+test('the newer games never change the count or feed levels, however the child does', async () => {
+  const storage = fakeStorage();
+  saveState(storage, { ...loadState(storage), sessions: 30, difficulty: { count: 4, feed: 4 }, countPlays: 3 });
+  const levels = [];
+  const retries = { correct: 0, total: 6, stars: 6 };
+  await run(makeContainer(), storage, NOW, { games: scripted([retries, retries, retries], levels) });
+  const state = loadState(storage);
+  assert.deepEqual(planSession({ sessions: 30 }), ['memory', 'shapes', 'patterns']);
+  assert.deepEqual(state.difficulty, { count: 4, feed: 4 });
+  assert.equal(state.countPlays, 3);
+  assert.equal(state.stars, 18);
+  const perfectRun = [perfect, perfect, perfect];
+  saveState(storage, { ...state, lastSessionDate: null, sessions: 30 });
+  await run(makeContainer(), storage, NOW, { games: scripted(perfectRun) });
+  assert.deepEqual(loadState(storage).difficulty, { count: 4, feed: 4 });
 });
 
 test('a single perfect Count & Pop play does not raise, the next one does', async () => {
   const storage = fakeStorage();
   await run(makeContainer(), storage, NOW, { games: scripted([]) });
-  saveState(storage, { ...loadState(storage), lastSessionDate: null, sessions: 1 });
+  saveState(storage, { ...loadState(storage), lastSessionDate: null, sessions: 0 });
   const levels = [];
-  // Run one activity only to isolate the third visual-skill play (no level increase on odd play).
+  // Run one activity only to isolate the second Count & Pop play (no level increase on odd play).
   await run(makeContainer(), storage, NOW, { games: scripted([], levels), activities: 1 });
   const state = loadState(storage);
-  assert.equal(state.countPlays, 3);
+  assert.equal(state.countPlays, 2);
   assert.equal(state.difficulty.count, 2);
-  saveState(storage, { ...state, lastSessionDate: null, sessions: 1 });
+  saveState(storage, { ...state, lastSessionDate: null, sessions: 0 });
+  await run(makeContainer(), storage, NOW, { games: scripted([]), activities: 1 });
+  assert.equal(loadState(storage).countPlays, 3);
+  assert.equal(loadState(storage).difficulty.count, 2);
+  saveState(storage, { ...loadState(storage), lastSessionDate: null, sessions: 0 });
   await run(makeContainer(), storage, NOW, { games: scripted([]), activities: 1 });
   assert.equal(loadState(storage).countPlays, 4);
   assert.equal(loadState(storage).difficulty.count, 3);
@@ -163,8 +184,8 @@ test('a weak Count & Pop play can still lower the level and counts as a play', a
   const weak = { correct: 1, total: 6, stars: 6 };
   await run(makeContainer(), storage, NOW, { games: scripted([weak, perfect, weak]) });
   const state = loadState(storage);
-  assert.equal(state.difficulty.count, 2);
-  assert.equal(state.countPlays, 2);
+  assert.equal(state.difficulty.count, 3);
+  assert.equal(state.countPlays, 1);
 });
 
 test('a partial watchdog result never raises or lowers difficulty and is not counted as a play', async () => {
@@ -182,7 +203,7 @@ test('a partial watchdog result never raises or lowers difficulty and is not cou
   };
   await run(makeContainer(), storage, NOW, { games, watchdogMs: 20 });
   const state = loadState(storage);
-  assert.equal(state.countPlays, 1 + 1);
+  assert.equal(state.countPlays, 1);
   assert.equal(state.difficulty.count, 4);
   const calls2 = [];
   saveState(storage, { ...state, lastSessionDate: null, sessions: 1, difficulty: { count: 4, feed: 4 }, countPlays: 0 });

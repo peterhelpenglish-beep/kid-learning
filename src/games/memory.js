@@ -16,7 +16,7 @@ export function makeCards(level,rng) {
 
 export function play(container,level,onDone,armor='training') {
  const tracker=createTracker(level,1,10),life=createLifecycle(),lock=createTapLock(360);
- let round=0,stars=0,firstTap=null,busy=false,pairsFound=0,pairsInBoard=0,cards=[];
+ let round=0,stars=0,correct=0,slipped=false,firstTap=null,busy=false,pairsFound=0,pairsInBoard=0,cards=[];
  container.innerHTML='';
  const root=el('div','game memory-game'),bar=createStarBar(ROUNDS),stage=el('div','game-stage memory-stage');
  const prompt=el('div','cp-prompt','Find the matching pairs!');
@@ -25,7 +25,7 @@ export function play(container,level,onDone,armor='training') {
  stage.append(prompt,status,board,dino);root.append(bar.bar,stage);container.append(root);
 
  function startRound() {
-  cards=makeCards(tracker.level(),Math.random);firstTap=null;busy=false;pairsFound=0;pairsInBoard=cards.length/2;
+  cards=makeCards(tracker.level(),Math.random);firstTap=null;busy=false;slipped=false;pairsFound=0;pairsInBoard=cards.length/2;
   dino.innerHTML=renderRobot(armor,'puzzle');
   board.innerHTML='';board.dataset.pairs=String(pairsInBoard);
   status.textContent=`Find ${pairsInBoard} matching pairs.`;
@@ -46,13 +46,13 @@ export function play(container,level,onDone,armor='training') {
    status.textContent=pairsFound===pairsInBoard?'You found every pair! ✨':`Great match! ${pairsFound} of ${pairsInBoard} pairs.`;
    say('A match! Well done!');
    if(pairsFound===pairsInBoard){
-    tracker.record(true);stars++;round++;bar.fill(stars);chime();showStarBurst(stage);dino.innerHTML=renderRobot(armor,'correct');
+    tracker.record(true);stars++;if(!slipped)correct++;round++;bar.fill(stars);chime();showStarBurst(stage);dino.innerHTML=renderRobot(armor,'correct');
     life.later(()=>round>=ROUNDS?finish():startRound(),1050);
    } else {
     life.later(()=>{busy=false;},350);
    }
   } else {
-   tracker.record(false);status.textContent='Not a match. Let’s remember where they are!';
+   slipped=true;tracker.record(false);status.textContent='Not a match. Let’s remember where they are!';
    say('Not a match. Try another pair!');
    const previous=firstTap.btn;firstTap=null;
    life.later(()=>{
@@ -61,7 +61,7 @@ export function play(container,level,onDone,armor='training') {
    },850);
   }
  }
- function finish(){life.stop();say('Wonderful memory, little explorer!');onDone({correct:ROUNDS,total:ROUNDS,stars});}
+ function finish(){life.stop();say('Wonderful memory, little explorer!');onDone({correct,total:ROUNDS,stars});}
  startRound();
- return{stop(){life.stop();cancelSpeech();return{correct:round,total:round,stars};}};
+ return{stop(){life.stop();cancelSpeech();return{correct,total:round,stars};}};
 }

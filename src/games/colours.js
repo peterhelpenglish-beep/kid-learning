@@ -19,14 +19,14 @@ export function makeRound(level,rng) {
 }
 export function play(container,level,onDone,armor='training') {
  const tracker=createTracker(level,1,10),life=createLifecycle(),lock=createTapLock();
- let round=0,stars=0,correct=0,busy=false,remaining=0,dino=null;
+ let round=0,stars=0,correct=0,busy=false,slipped=false,remaining=0,dino=null;
  container.innerHTML='';
  const root=el('div','game colour-game'),bar=createStarBar(ROUNDS),stage=el('div','game-stage colour-stage');
  const prompt=el('div','cp-prompt'),swatches=el('div','colour-swatches'),field=el('div','colour-field');
  dino=el('div','colour-dino');
  stage.append(prompt,swatches,field,dino);root.append(bar.bar,stage);container.append(root);
  function startRound() {
-  const data=makeRound(tracker.level(),Math.random);busy=false;remaining=data.targetCount;
+  const data=makeRound(tracker.level(),Math.random);busy=false;slipped=false;remaining=data.targetCount;
   dino.innerHTML=renderRobot(armor,'question');
   field.innerHTML='';swatches.innerHTML='';
   prompt.textContent=`Find all the ${data.target.name} things!`;say(`Find the ${data.target.name} things!`);
@@ -39,12 +39,12 @@ export function play(container,level,onDone,armor='training') {
      b.disabled=true;b.classList.add('found');remaining--;
      say(remaining===0?'You found every colour!':'Yes, that is '+p.name+'.');
      if(remaining===0) {
-      busy=true;tracker.record(true);stars++;correct++;round++;bar.fill(stars);chime();showStarBurst(stage);
+      busy=true;tracker.record(true);stars++;if(!slipped)correct++;round++;bar.fill(stars);chime();showStarBurst(stage);
       dino.innerHTML=renderRobot(armor,'correct');
       life.later(()=>round>=ROUNDS?finish():startRound(),950);
      }
     } else {
-     tracker.record(false);b.classList.add('wrong');miss();say('Look for '+data.target.name+'.');
+     slipped=true;tracker.record(false);b.classList.add('wrong');miss();say('Look for '+data.target.name+'.');
      life.later(()=>b.classList.remove('wrong'),450);
     }
    });

@@ -24,14 +24,14 @@ export function makeRound(level,rng) {
 }
 export function play(container,level,onDone,armor='training') {
  const tracker=createTracker(level,1,10),life=createLifecycle(),lock=createTapLock();
- let round=0,stars=0,correct=0,busy=false,remaining=0,dino=null;
+ let round=0,stars=0,correct=0,busy=false,slipped=false,remaining=0,dino=null;
  container.innerHTML='';
  const root=el('div','game shape-game'),bar=createStarBar(ROUNDS),stage=el('div','game-stage shape-stage');
  const prompt=el('div','cp-prompt'),choices=el('div','shape-choices'),field=el('div','shape-field');
  dino=el('div','shape-dino');
  stage.append(prompt,choices,field,dino);root.append(bar.bar,stage);container.append(root);
  function startRound() {
-  const data=makeRound(tracker.level(),Math.random);busy=false;remaining=data.targetCount;
+  const data=makeRound(tracker.level(),Math.random);busy=false;slipped=false;remaining=data.targetCount;
   dino.innerHTML=renderRobot(armor,'question');
   field.innerHTML='';choices.innerHTML='';
   prompt.textContent=`Find all the ${data.target.label.toLowerCase()}!`;
@@ -45,12 +45,12 @@ export function play(container,level,onDone,armor='training') {
      b.disabled=true;b.classList.add('found');remaining--;
      say(remaining===0?'You found them all!':'You found one!');
      if(remaining===0){
-      busy=true;tracker.record(true);stars++;correct++;round++;bar.fill(stars);chime();showStarBurst(stage);
+      busy=true;tracker.record(true);stars++;if(!slipped)correct++;round++;bar.fill(stars);chime();showStarBurst(stage);
       dino.innerHTML=renderRobot(armor,'correct');
       life.later(()=>round>=ROUNDS?finish():startRound(),900);
      }
     } else {
-     tracker.record(false);b.classList.add('wrong');miss();say('Try another shape.');
+     slipped=true;tracker.record(false);b.classList.add('wrong');miss();say('Try another shape.');
      life.later(()=>b.classList.remove('wrong'),500);
     }
    });

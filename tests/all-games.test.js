@@ -77,6 +77,37 @@ const solve = {
   }],
 };
 
+// One wrong tap, made before solving, for the games that report first-try rounds.
+const stumble = {
+  memory: (c) => {
+    const cards = findAll(c, 'memory-card');
+    tap(cards[0]);
+    tap(cards.find((b) => b.dataset.pair !== cards[0].dataset.pair));
+    mock.timers.tick(1000);
+  },
+  shapes: (c) => {
+    const target = /the (\w+)s!/.exec(one(c, 'cp-prompt').textContent)[1];
+    tap(findAll(c, 'shape-piece').find((b) => b.attrs['aria-label'] !== target));
+  },
+  colours: (c) => {
+    const target = /the (\w+) things/.exec(one(c, 'cp-prompt').textContent)[1];
+    tap(findAll(c, 'colour-piece').find((b) => b.attrs['aria-label'] !== target));
+  },
+  letters: (c) => {
+    const target = one(c, 'letter-big').textContent;
+    tap(findAll(c, 'letter-tile').find((b) => b.textContent !== target));
+  },
+  firstSounds: (c) => {
+    const target = INITIAL[one(c, 'sound-object').textContent];
+    tap(findAll(c, 'letter-tile').find((b) => b.textContent !== target));
+  },
+  patterns: (c) => {
+    const shown = findAll(c, 'pattern-token').map((t) => t.textContent).slice(0, -1);
+    const next = PATTERNS.find((p) => shown.every((s, i) => s === p[i]))[shown.length];
+    tap(findAll(c, 'pattern-choice').find((b) => b.textContent !== next));
+  },
+};
+
 const flush = () => new Promise((r) => { setImmediate(r); });
 const onScreen = (c) => Object.keys(solve).find((id) => one(c, solve[id][0]));
 
@@ -152,5 +183,23 @@ Object.keys(GAMES).forEach((id, n) => {
     assert.equal(end.lastSessionDate, DATE);
     assert.equal(end.todayProgress, null);
     assert.equal(findAll(container, 'locked').length, 1);
+  });
+});
+
+Object.keys(stumble).forEach((id) => {
+  test(`${id}: correct counts rounds solved on the first try, stars stay unconditional`, () => {
+    const run = (retry) => {
+      const container = makeContainer();
+      let result = null;
+      GAMES[id].play(container, 3, (r) => { result = r; });
+      for (let round = 0; round < 6; round += 1) {
+        if (retry) stumble[id](container);
+        solve[id][1](container);
+        mock.timers.tick(1600);
+      }
+      return result;
+    };
+    assert.deepEqual(run(false), { correct: 6, total: 6, stars: 6 });
+    assert.deepEqual(run(true), { correct: 0, total: 6, stars: 6 });
   });
 });

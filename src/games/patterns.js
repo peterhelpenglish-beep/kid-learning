@@ -28,14 +28,14 @@ export function makeRound(level,rng) {
 
 export function play(container,level,onDone,armor='training') {
  const tracker=createTracker(level,1,10),life=createLifecycle(),lock=createTapLock();
- let round=0,stars=0,correct=0,busy=false,dino=null;
+ let round=0,stars=0,correct=0,busy=false,slipped=false,dino=null;
  container.innerHTML='';
  const root=el('div','game pattern-game'),bar=createStarBar(ROUNDS),stage=el('div','game-stage pattern-stage');
  const prompt=el('div','cp-prompt','What comes next?'),sequence=el('div','pattern-sequence'),choices=el('div','pattern-choices');
  dino=el('div','pattern-dino');
  stage.append(prompt,sequence,choices,dino);root.append(bar.bar,stage);container.append(root);
  function startRound() {
-  const r=makeRound(tracker.level(),Math.random);busy=false;dino.innerHTML=renderRobot(armor,'puzzle');sequence.innerHTML='';choices.innerHTML='';
+  const r=makeRound(tracker.level(),Math.random);busy=false;slipped=false;dino.innerHTML=renderRobot(armor,'puzzle');sequence.innerHTML='';choices.innerHTML='';
   r.sequence.forEach(symbol=>sequence.append(el('span','pattern-token',symbol)));
   sequence.append(el('span','pattern-token pattern-missing','?'));
   say('Look at the pattern. What comes next?');
@@ -44,13 +44,13 @@ export function play(container,level,onDone,armor='training') {
    b.addEventListener('click',()=>{
     if(busy||!lock())return;
     if(symbol===r.next) {
-     busy=true;tracker.record(true);stars++;correct++;round++;
+     busy=true;tracker.record(true);stars++;if(!slipped)correct++;round++;
      b.classList.add('correct');sequence.querySelector('.pattern-missing').textContent=symbol;
      bar.fill(stars);chime();showStarBurst(stage);say('Yes! You found the pattern!');
      dino.innerHTML=renderRobot(armor,'correct');
      life.later(()=>round>=ROUNDS?finish():startRound(),1050);
     } else {
-     tracker.record(false);b.classList.add('wrong');miss();say('Watch the pattern again.');
+     slipped=true;tracker.record(false);b.classList.add('wrong');miss();say('Watch the pattern again.');
      life.later(()=>b.classList.remove('wrong'),550);
     }
    });
