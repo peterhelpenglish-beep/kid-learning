@@ -5,12 +5,18 @@ import { poolSize } from './letters.js';
 import { ROUNDS,randInt,createTapLock,el,createStarBar,chime,showStarBurst,createLifecycle } from './common.js';
 
 // X has no common first-sound picture, so Box asks for the final x sound
-const ITEMS=[['🍎','Apple','A'],['⚽','Ball','B'],['🐱','Cat','C'],['🐶','Dog','D'],['🥚','Egg','E'],['🐟','Fish','F'],['🦒','Giraffe','G'],['🎩','Hat','H'],['🍦','Ice cream','I'],['🧃','Juice','J'],['🪁','Kite','K'],['🦁','Lion','L'],['🌙','Moon','M'],['👃','Nose','N'],['🐙','Octopus','O'],['🐷','Pig','P'],['👸','Queen','Q'],['🌈','Rainbow','R'],['☀️','Sun','S'],['🌳','Tree','T'],['☂️','Umbrella','U'],['🚐','Van','V'],['💧','Water','W'],['📦','Box','X','ends'],['🪀','Yo-yo','Y'],['🦓','Zebra','Z']];
+const ITEMS=[['🍎','Apple','A'],['⚽','Ball','B'],['🐱','Cat','C'],['🐶','Dog','D'],['🥚','Egg','E'],['🐟','Fish','F'],['🐐','Goat','G'],['🎩','Hat','H'],['🍦','Ice cream','I'],['🧃','Juice','J'],['🪁','Kite','K'],['🦁','Lion','L'],['🌙','Moon','M'],['👃','Nose','N'],['🐙','Octopus','O'],['🐷','Pig','P'],['👸','Queen','Q'],['🌈','Rainbow','R'],['☀️','Sun','S'],['🌳','Tree','T'],['☂️','Umbrella','U'],['🚐','Van','V'],['💧','Water','W'],['📦','Box','X','ends'],['🪀','Yo-yo','Y'],['🦓','Zebra','Z']];
+// Letters that can make the same sound are never offered in one round (kite/cat/queen, goat/jam).
+const SAME_SOUND=['CKQ','GJ'];
+const promptFor=item=>item[3]==='ends'?`Which letter ends this word? ${item[1]}.`:'Which letter begins this word?';
 export function makeRound(level,rng){
  const pool=ITEMS.slice(0,poolSize(level)),item=pool[randInt(rng,0,pool.length-1)];
  const options=[item[2]];
+ // For an end-sound word the first letter of the word is also a wrong answer in disguise
+ const banned=item[3]==='ends'?item[1][0].toUpperCase():'';
+ const clash=x=>x===banned||SAME_SOUND.some(group=>group.includes(x)&&options.some(o=>group.includes(o)));
  while(options.length<Math.min(4,2+Math.floor(level/3))){
-  const x=pool[randInt(rng,0,pool.length-1)][2];if(!options.includes(x))options.push(x)
+  const x=pool[randInt(rng,0,pool.length-1)][2];if(!options.includes(x)&&!clash(x))options.push(x)
  }
  return{item,options:options.sort(()=>rng()-.5)};
 }
@@ -24,8 +30,8 @@ export function play(container,level,onDone,armor='training'){
  stage.append(prompt,item,repeat,choices,dino);root.append(bar.bar,stage);container.append(root);
  function startRound(){
   const r=makeRound(tracker.level(),Math.random);let answerTile=null;busy=false;slipped=false;misses=0;choices.innerHTML='';dino.innerHTML=renderRobot(armor,'question');item.textContent=r.item[0];
-  const ends=r.item[3]==='ends';prompt.textContent=ends?'Which letter ends this word?':'Which letter begins this word?';
-  const speak=()=>say(r.item[1]);speak();repeat.onclick=speak;
+  const ends=r.item[3]==='ends';prompt.textContent=promptFor(r.item);
+  const speak=()=>say(ends?prompt.textContent:r.item[1]);speak();repeat.onclick=speak;
   r.options.forEach(letter=>{
    const b=el('button','letter-tile',letter);b.type='button';b.addEventListener('click',()=>{
     if(busy||!lock())return;
