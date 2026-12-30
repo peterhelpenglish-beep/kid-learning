@@ -84,7 +84,7 @@ export function runPlacement(container, storage, now, onDone, rng = Math.random)
     const status = el('div', 'pl-text pl-status', '');
     const { prompt, speech } = promptFor(q);
     // Tapping Dino repeats the question, so it is playable without reading or sound.
-    const robot = robotBox(storage, 'robot-small pl-dino');
+    const robot = robotBox(storage, 'robot-small pl-robot');
     robot.addEventListener('click', () => life.say(speech));
     stage.append(robot, prompt, status);
     root.append(dots, stage, tray);
