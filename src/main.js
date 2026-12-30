@@ -1,3 +1,4 @@
+import { DINO_SPRITE } from '../assets/dino-art.js';
 import { runSession, isLockedToday, isoDateLocal, needsRefresh } from './session.js';
 import { unlockAudio, getAudioSettings, setAudioSettings, startMusic, stopMusic, say } from './speech.js';
 import { flush } from './sync.js';
@@ -173,6 +174,7 @@ function openAudioPanel(root) {
       setAudioSettings({ [key]: next });
       toggle.classList.toggle('on', next);
       toggle.textContent = next ? 'ON' : 'OFF';
+      toggle.setAttribute('aria-pressed', String(next));
       if (key === 'music') {
         if (next) { unlockAudio(); startMusic(); }
         else stopMusic();
@@ -275,7 +277,6 @@ function renderHome(app, state) {
   const profileDino = addDino(null, 'profile-dino', armorForLevel(level));
   const profileCopy = el('div', 'profile-copy');
   profileCopy.append(el('span', 'profile-eyebrow', 'LITTLE EXPLORER'), el('strong', 'profile-level', `Level ${level} explorer`));
-  profile.append(profileDino, profileCopy);
   const xp = xpToNext(state.xp);
   const xpWrap = el('div', 'profile-xp');
   const xpTrack = el('div', 'mini-xp-track');
@@ -283,13 +284,10 @@ function renderHome(app, state) {
   xpFill.style.width = `${xp.need ? Math.min(100, Math.round((xp.have / xp.need) * 100)) : 100}%`;
   xpTrack.append(xpFill);
   xpWrap.append(xpTrack, el('span', '', `${xp.have} / ${xp.need} XP`));
-  profile.append(xpWrap);
+  profile.append(profileDino, profileCopy, xpWrap);
 
   const brand = el('div', 'brand-lockup');
   brand.append(el('div', 'brand-kicker', 'LEARN  •  PLAY  •  EXPLORE'), el('div', 'brand-name', 'DINO <span>ADVENTURER</span>'));
-  const brandTitle = brand.querySelector('.brand-name');
-  brandTitle.innerHTML = 'DINO <span>ADVENTURER</span>';
-
   const resources = el('div', 'topbar-actions');
   const stars = el('div', 'resource-pill');
   stars.append(el('span', 'resource-icon', '⭐'), el('strong', '', String(state.stars)), el('small', '', 'STARS'));
@@ -306,10 +304,8 @@ function renderHome(app, state) {
   const horizon = el('div', 'hero-horizon');
   const heroCopy = el('div', 'hero-copy');
   const greeting = el('div', 'hero-tag', '🌿  TODAY’S ADVENTURE');
-  const title = el('h1', 'hero-title');
-  title.textContent = 'Ready for a dino-sized adventure?';
-  const subtitle = el('p', 'hero-subtitle');
-  subtitle.textContent = 'A little play, a big discovery. Let’s explore together!';
+  const title = el('h1', 'hero-title', 'Ready for a dino-sized adventure?');
+  const subtitle = el('p', 'hero-subtitle', 'A little play, a big discovery. Let’s explore together!');
   const speech = el('div', 'dino-speech', 'Hi, explorer! I found something wonderful. Come and see!');
   const action = button('primary-play-button', '', () => startAdventure(app), 'Start today’s adventure');
   const actionIcon = el('span', 'play-icon', '▶');
@@ -399,10 +395,6 @@ export function start() {
   const app = document.getElementById('app');
   if (!app) return;
   storage = storage || getStorage();
-  const onDone = () => {
-    busy = false;
-    syncQuietly(storage);
-  };
   renderedDate = isoDateLocal(new Date());
   syncQuietly(storage);
   adoptExistingPlayer(storage, isoDateLocal(new Date()));
@@ -435,6 +427,7 @@ function refreshIfNewDay() {
 }
 
 if (typeof document !== 'undefined') {
+  document.documentElement.style.setProperty('--dino-sprite', `url("${DINO_SPRITE}")`);
   storage = getStorage();
   consumeSheetHash(storage, window);
   requestPersistence();
