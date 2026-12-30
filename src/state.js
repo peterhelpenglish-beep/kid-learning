@@ -10,6 +10,7 @@ const fresh = () => ({
   difficulty: { count: 1, feed: 1 },
   countPlays: 0,
   todayProgress: null,
+  placement: null,
 });
 
 function num(value, fallback, min = 0, max = Infinity) {
@@ -23,6 +24,18 @@ function progress(value) {
   const done = num(value.done, null, 0, 3);
   if (!ISO_DATE.test(value.date) || done === null) return null;
   return { date: value.date, done: Math.floor(done) };
+}
+
+function placement(value) {
+  if (!value || typeof value !== 'object' || value.done !== true) return null;
+  if (value.mode !== 'child' && value.mode !== 'parent') return null;
+  if (typeof value.date !== 'string' || !ISO_DATE.test(value.date)) return null;
+  return { done: true, mode: value.mode, date: value.date };
+}
+
+export function isoDateLocal(now) {
+  const pad = (v) => String(v).padStart(2, '0');
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
 export function loadState(storage) {
@@ -45,6 +58,7 @@ export function loadState(storage) {
       },
       countPlays: Math.floor(num(parsed.countPlays, base.countPlays)),
       todayProgress: progress(parsed.todayProgress),
+      placement: placement(parsed.placement),
     };
   } catch {
     return fresh();

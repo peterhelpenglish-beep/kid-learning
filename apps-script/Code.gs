@@ -1,6 +1,6 @@
 var SHEET_NAME = 'events';
 var HEADER = ['at', 'type', 'json', 'id'];
-var ALLOWED_TYPES = ['activity_done', 'session_done'];
+var ALLOWED_TYPES = ['activity_done', 'session_done', 'placement_done'];
 var AT_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?(Z|[+-]\d{2}:\d{2})?$/;
 var ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
 var MAX_BODY = 50 * 1024;

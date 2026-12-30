@@ -2,6 +2,7 @@ import { test, beforeEach, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeGate, attachLongPress, openParentForm, attachParentAccess, HOLD_MS } from '../src/parent.js';
 import { getSheetUrl } from '../src/config.js';
+import { loadState } from '../src/state.js';
 import { installFakeDom, findAll, makeContainer } from './helpers/fake-dom.js';
 
 const GOOD = 'https://script.google.com/macros/s/ABC/exec';
@@ -129,4 +130,65 @@ test('attachParentAccess opens the form after a 3 s hold', () => {
   node.fire('pointerdown');
   mock.timers.tick(3000);
   assert.equal(findAll(host, 'parent-form').length, 1);
+});
+
+test('placement controls stay hidden until the gate is solved', () => {
+  const host = makeContainer();
+  openParentForm(host, fakeStorage(), () => 0);
+  assert.equal(findAll(host, 'pf-select').length, 0);
+  assert.equal(findAll(host, 'pf-redo').length, 0);
+  solveGate(host);
+  assert.equal(findAll(host, 'pf-select').length, 2);
+  assert.equal(findAll(host, 'pf-redo')[0].textContent, 'Làm lại chẩn đoán');
+});
+
+test('saving levels stores difficulty and a parent placement and queues placement_done', () => {
+  const host = makeContainer();
+  const s = fakeStorage();
+  openParentForm(host, s, () => 0.3);
+  solveGate(host);
+  const [count, add] = findAll(host, 'pf-select');
+  assert.deepEqual(count.children.map((o) => o.value), ['1', '3', '7']);
+  assert.deepEqual(add.children.map((o) => o.value), ['1', '3', '5']);
+  count.value = '7';
+  add.value = '3';
+  one(host, 'pf-level-save').fire('click');
+  const state = loadState(s);
+  assert.deepEqual(state.difficulty, { count: 7, feed: 3 });
+  assert.equal(state.placement.mode, 'parent');
+  assert.match(state.placement.date, /^\d{4}-\d{2}-\d{2}$/);
+  assert.deepEqual([state.stars, state.xp, state.sessions, state.lastSessionDate], [0, 0, 0, null]);
+  const queue = JSON.parse(s.getItem('xk.queue'));
+  assert.deepEqual(queue.map((e) => [e.type, e.data]), [['placement_done', { mode: 'parent', count: 7, feed: 3 }]]);
+});
+
+test('the redo button clears placement but keeps progress and difficulty', () => {
+  const host = makeContainer();
+  const s = fakeStorage();
+  s.setItem('xk.state', JSON.stringify({
+    stars: 8, xp: 20, difficulty: { count: 4, feed: 2 }, placement: { done: true, mode: 'child', date: '2026-12-30' },
+  }));
+  openParentForm(host, s, () => 0.3);
+  solveGate(host);
+  one(host, 'pf-redo').fire('click');
+  const state = loadState(s);
+  assert.equal(state.placement, null);
+  assert.deepEqual([state.stars, state.xp, state.difficulty], [8, 20, { count: 4, feed: 2 }]);
+});
+
+test('onChange runs on Close only when the placement changed', () => {
+  const s = fakeStorage();
+  let calls = 0;
+  let host = makeContainer();
+  openParentForm(host, s, () => 0.3, () => { calls += 1; });
+  solveGate(host);
+  one(host, 'pf-close').fire('click');
+  assert.equal(calls, 0);
+  host = makeContainer();
+  openParentForm(host, s, () => 0.3, () => { calls += 1; });
+  solveGate(host);
+  one(host, 'pf-level-save').fire('click');
+  assert.equal(calls, 0);
+  one(host, 'pf-close').fire('click');
+  assert.equal(calls, 1);
 });

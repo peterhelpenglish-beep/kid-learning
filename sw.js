@@ -23,6 +23,8 @@ const FILES = [
   'src/sync.js',
   'src/config.js',
   'src/parent.js',
+  'src/placement.js',
+  'src/placement-ui.js',
   'src/games/common.js',
   'src/games/countpop.js',
   'src/games/feedx.js',

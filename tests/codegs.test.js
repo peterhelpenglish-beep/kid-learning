@@ -51,6 +51,12 @@ test('a valid batch is stored and acknowledged with ok:true', () => {
   assert.equal(JSON.parse(rows[1][2]).n, 1);
 });
 
+test('placement_done events are accepted', () => {
+  const { rows, post } = makeEnv();
+  assert.deepEqual(post([ev(1, { type: 'placement_done', data: { mode: 'child', count: 3, feed: 2 } })]), { ok: true, added: 1 });
+  assert.equal(rows[1][1], 'placement_done');
+});
+
 test('unknown types and malformed timestamps are dropped', () => {
   const { rows, post } = makeEnv();
   const res = post([

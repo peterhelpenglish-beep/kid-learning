@@ -90,3 +90,14 @@ test('countPlays defaults to 0 and is validated on load', () => {
   assert.equal(loadState(fake({ 'xk.state': JSON.stringify({ countPlays: 2.7 }) })).countPlays, 2);
   assert.equal(loadState(fake({ 'xk.state': JSON.stringify({ countPlays: 5 }) })).countPlays, 5);
 });
+
+test('placement defaults to null and only a well-formed value survives loading', () => {
+  assert.equal(loadState(fake()).placement, null);
+  const good = { done: true, mode: 'child', date: '2026-12-30' };
+  const load = (placement) => loadState(fake({ 'xk.state': JSON.stringify({ placement }) })).placement;
+  assert.deepEqual(load(good), good);
+  assert.deepEqual(load({ ...good, mode: 'parent', extra: 1 }), { ...good, mode: 'parent' });
+  [{ ...good, done: false }, { ...good, mode: 'robot' }, { ...good, date: 'today' }, 'yes', 7, [], {}].forEach((bad) => {
+    assert.equal(load(bad), null);
+  });
+});

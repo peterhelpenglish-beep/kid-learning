@@ -1,4 +1,4 @@
-import { loadState, saveState, addStars, completeSession } from './state.js';
+import { loadState, saveState, addStars, completeSession, isoDateLocal } from './state.js';
 import { levelForXp, armorForLevel } from './levels.js';
 import { renderRobot } from './robot.js';
 import { say } from './speech.js';
@@ -28,10 +28,7 @@ export function isLocked(state, isoDate) {
   return Boolean(state && state.lastSessionDate && state.lastSessionDate === isoDate);
 }
 
-export function isoDateLocal(now) {
-  const pad = (v) => String(v).padStart(2, '0');
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-}
+export { isoDateLocal };
 
 export function needsRefresh(renderedDate, now, busy) {
   return !busy && renderedDate !== isoDateLocal(now);

@@ -1,5 +1,7 @@
 import { el } from './games/common.js';
 import { isValidSheetUrl, saveSheetUrl } from './config.js';
+import { loadState, saveState, isoDateLocal } from './state.js';
+import { PARENT_COUNT_LEVELS, PARENT_ADD_LEVELS, savePlacement } from './placement.js';
 
 export const HOLD_MS = 3000;
 
@@ -47,16 +49,32 @@ function field(className, placeholder, mode) {
   return input;
 }
 
+function levelSelect(options) {
+  const select = el('select', 'pf-select');
+  options.forEach(({ label, level }) => {
+    const option = el('option', '', label);
+    option.value = String(level);
+    select.append(option);
+  });
+  select.value = String(options[0].level);
+  return select;
+}
+
 let current = null;
 
-export function openParentForm(host, storage, rng = Math.random) {
+// onChange runs once on Close if the placement was changed here.
+export function openParentForm(host, storage, rng = Math.random, onChange = null) {
   if (current) current.remove();
   const overlay = el('div', 'parent-form');
   const panel = el('div', 'pf-panel');
   overlay.append(panel);
   host.append(overlay);
   current = overlay;
-  const close = button('pf-close', 'Close', () => overlay.remove());
+  let changed = false;
+  const close = button('pf-close', 'Close', () => {
+    overlay.remove();
+    if (changed && onChange) onChange();
+  });
 
   function showGate() {
     const gate = makeGate(rng);
@@ -79,16 +97,36 @@ export function openParentForm(host, storage, rng = Math.random) {
       const value = String(url.value).trim();
       status.textContent = isValidSheetUrl(value) && saveSheetUrl(storage, value) ? 'Saved' : 'Invalid link';
     });
+    const countSelect = levelSelect(PARENT_COUNT_LEVELS);
+    const addSelect = levelSelect(PARENT_ADD_LEVELS);
+    const levelStatus = el('div', 'pf-status pf-level-status', '');
+    const saveLevels = button('pf-level-save', 'Lưu mức', () => {
+      savePlacement(storage, 'parent', { count: Number(countSelect.value), feed: Number(addSelect.value) }, isoDateLocal(new Date()));
+      changed = true;
+      levelStatus.textContent = 'Đã lưu';
+    });
+    const redo = button('pf-redo', 'Làm lại chẩn đoán', () => {
+      saveState(storage, { ...loadState(storage), placement: null });
+      changed = true;
+      levelStatus.textContent = 'Bé sẽ chơi chẩn đoán lại';
+    });
     panel.innerHTML = '';
     const actions = el('div', 'pf-actions');
     actions.append(save);
-    panel.append(url, status, actions, close);
+    const levelActions = el('div', 'pf-actions');
+    levelActions.append(saveLevels);
+    panel.append(
+      url, status, actions,
+      el('div', 'pf-label', 'Mức đếm'), countSelect,
+      el('div', 'pf-label', 'Phép cộng'), addSelect,
+      levelActions, levelStatus, redo, close,
+    );
   }
 
   showGate();
   return overlay;
 }
 
-export function attachParentAccess(node, host, storage) {
-  attachLongPress(node, () => openParentForm(host, storage));
+export function attachParentAccess(node, host, storage, onChange = null) {
+  attachLongPress(node, () => openParentForm(host, storage, Math.random, onChange));
 }

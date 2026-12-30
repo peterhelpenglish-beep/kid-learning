@@ -249,6 +249,8 @@ html, body {
   align-items: stretch;
   gap: 20px;
   width: min(560px, 90vw);
+  max-height: 92vh;
+  overflow-y: auto;
   padding: 32px;
   border-radius: 32px;
   background: #222;
@@ -323,3 +325,45 @@ html, body {
   .star-burst { animation: star-fade 1s ease-out forwards; }
   .wave, .calm-orb, .pop { animation: none; }
 }
+
+/* First run and placement */
+.btn-small {
+  min-height: var(--tap);
+  padding: 0 32px;
+  border: 2px solid #555;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--cream);
+  font-family: inherit;
+  font-size: 28px;
+}
+
+.pl-text { font-size: 44px; font-weight: 700; color: var(--cream); }
+.pl-status { min-height: 56px; color: var(--gold); }
+
+.pf-label { font-size: 28px; }
+
+.pf-select {
+  min-height: var(--tap);
+  padding: 0 20px;
+  border: 3px solid var(--gold);
+  border-radius: 20px;
+  background: #111;
+  color: var(--cream);
+  font-family: inherit;
+  font-size: 32px;
+}
+
+.pf-level-save, .pf-redo {
+  min-width: 200px;
+  min-height: var(--tap);
+  padding: 0 32px;
+  border: 0;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 32px;
+  font-weight: 700;
+}
+
+.pf-level-save { background: var(--gold); color: var(--black); }
+.pf-redo { background: transparent; color: var(--cream); border: 2px solid #555; align-self: center; }

@@ -2,7 +2,9 @@ import { runSession, isLockedToday, isoDateLocal, needsRefresh } from './session
 import { unlockAudio } from './speech.js';
 import { flush } from './sync.js';
 import { getSheetUrl, saveSheetUrl, readSheetFromHash } from './config.js';
-import { attachParentAccess } from './parent.js';
+import { attachParentAccess, openParentForm } from './parent.js';
+import { loadState } from './state.js';
+import { showFirstRun, runPlacement } from './placement-ui.js';
 
 export function getStorage(win = globalThis.window) {
   try {
@@ -73,13 +75,25 @@ export function start() {
     return;
   }
 
+  if (!loadState(storage).placement) {
+    showFirstRun(app, storage, () => {
+      busy = true;
+      unlockAudio();
+      runPlacement(app, storage, new Date(), () => {
+        busy = false;
+        start();
+      });
+    }, () => openParentForm(app, storage, Math.random, start));
+    return;
+  }
+
   const screen = document.createElement('div');
   screen.className = 'screen';
 
   const title = document.createElement('h1');
   title.className = 'title';
   title.textContent = 'X Learning';
-  attachParentAccess(title, app, storage);
+  attachParentAccess(title, app, storage, start);
 
   const button = document.createElement('button');
   button.className = 'btn';
