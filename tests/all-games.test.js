@@ -36,8 +36,13 @@ function wordInteract(c) {
 // Plays one correct round of whichever game each solver is for.
 const solve = {
   countpop: ['countpop', (c) => {
-    const target = Number(/\d+/.exec(one(c, 'cp-prompt').textContent)[0]);
-    findAll(c, 'bubble').slice(0, target).forEach((b) => tap(b, 'pointerdown'));
+    if (!one(c, 'cp-tray')) {
+      const seen = Number(one(c, 'block-stack').dataset.count);
+      mock.timers.tick(1500);
+      tap(findAll(c, 'cp-token').find((t) => Number(t.dataset.value) === seen));
+      return;
+    }
+    while (one(c, 'cp-tray')) tap(one(c, 'cp-tray'));
   }],
   feedx: ['feedx', (c) => {
     const answer = one(c, 'fx-sum').textContent.split('+').reduce((t, x) => t + Number(x), 0);

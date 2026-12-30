@@ -23,7 +23,7 @@
 [data-world="rainbow"],.world-rainbow { --world-image:url("assets/worlds/rainbow-sky-island.webp"); }
 .screen,.game { background:linear-gradient(rgba(255,254,241,.28),rgba(255,254,241,.28)),var(--world-image) center/cover no-repeat; }
 .screen > .title,.completion-kicker,.locked-stars,.locked-hint,.calm-text,.dance-cue,
-.cp-counter,.memory-status,.letter-word,.trace-instruction,.pl-text:not(:empty),.fx-prompt,.word-slots {
+.memory-status,.letter-word,.trace-instruction,.pl-text:not(:empty),.fx-prompt,.word-slots {
   padding:8px 20px;border-radius:20px;background:rgba(255,254,241,.94);
 }
 .locked-hint,.calm-text { color:#3d5f4c; }
@@ -225,6 +225,24 @@ button.block { --cube:clamp(64px,10vw,88px);cursor:pointer;touch-action:manipula
 .nt-goal { color:#3d5f4c;font-size:clamp(26px,4vw,44px);font-weight:1000; }
 .nt-controls { display:flex;gap:20px;justify-content:center; }
 .nt-done { background:#8ee3a1; }
+
+/* Build the number */
+.cp-stage { justify-content:flex-start; }
+.cp-board { display:flex;align-items:flex-end;justify-content:center;min-height:calc(88px * 2 + 80px);--cube:clamp(44px,6vh,60px); }
+.cp-controls { display:flex;flex-direction:column;align-items:center;gap:14px;min-height:88px; }
+.cp-tokens { display:flex;gap:clamp(14px,3vw,32px);justify-content:center; }
+.cp-tray,.cp-look,.cp-token {
+  min-width:88px;min-height:88px;border:4px solid #fff;border-radius:26px;background:#ffffffd9;color:#3d5f4c;
+  font:inherit;font-weight:900;cursor:pointer;touch-action:manipulation;box-shadow:0 6px 0 #b8d0aa;
+}
+.cp-tray { padding:0 28px;font-size:clamp(24px,3.6vw,40px);background:#8ee3a1; }
+.cp-look { padding:0 22px;font-size:clamp(20px,3vw,30px); }
+.cp-look:disabled { opacity:.45;cursor:default; }
+.cp-token { width:clamp(88px,11vw,112px);height:clamp(88px,11vw,112px);padding:0;font-size:clamp(40px,5vw,56px);font-weight:1000; }
+.cp-token.wrong { opacity:.55; }
+.cp-token.correct { box-shadow:0 0 0 6px #8ee3a1,0 6px 0 #b8d0aa; }
+.cp-token.hint { box-shadow:0 0 0 6px #ffe18a,0 6px 0 #b8d0aa; }
+.cp-cover { display:grid;place-items:center;min-width:calc(88px * 2);min-height:calc(88px * 2);border:4px dashed #8bb89a;border-radius:26px;background:#ffffff80;color:#3d5f4c;font-size:clamp(48px,7vw,84px);font-weight:1000; }
 
 /* Dino Stories */
 .wp-stage { justify-content:flex-start; }

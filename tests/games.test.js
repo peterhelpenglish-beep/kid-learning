@@ -36,7 +36,6 @@ test('Count & Pop target stays inside bounds at levels 1, 5 and 10', () => {
       const r = countpop.makeRound(Number(level), rng);
       assert.ok(Number.isInteger(r.target));
       assert.ok(r.target >= 1 && r.target <= cap, `level ${level} target ${r.target}`);
-      assert.ok(r.bubbles >= r.target);
       if (r.target === cap) sawCap = true;
     }
     assert.ok(sawCap, `level ${level} reaches its cap`);
@@ -50,6 +49,34 @@ test('Count & Pop targets never exceed 10 up to level 6 and 20 after', () => {
       const { target } = countpop.makeRound(level, rng);
       assert.ok(target <= (level <= 6 ? 10 : 20));
     }
+  });
+});
+
+test('Count & Pop alternates build and subitise rounds only from level 5', () => {
+  LEVELS.forEach((level) => {
+    const rng = seeded(level + 200);
+    for (let index = 0; index < 8; index += 1) {
+      const r = countpop.makeRound(level, rng, index);
+      assert.equal(r.mode, level >= 5 && index % 2 === 1 ? 'subitise' : 'build', `level ${level} round ${index}`);
+      assert.equal(r.options === undefined, r.mode === 'build');
+    }
+  });
+});
+
+test('Count & Pop subitise rounds stay within ten and offer three distinct numerals including the target', () => {
+  LEVELS.filter((level) => level >= 5).forEach((level) => {
+    const rng = seeded(level + 300);
+    let sawTen = false;
+    for (let i = 0; i < 400; i += 1) {
+      const r = countpop.makeRound(level, rng, 1);
+      assert.ok(r.target >= 1 && r.target <= Math.min(10, countpop.maxTarget(level)));
+      assert.equal(r.options.length, 3);
+      assert.equal(new Set(r.options).size, 3);
+      assert.ok(r.options.includes(r.target));
+      assert.ok(r.options.every((o) => Number.isInteger(o) && o >= 1 && o <= 10));
+      if (r.target === 10) sawTen = true;
+    }
+    assert.ok(sawTen || level < 7, `level ${level} subitises up to ten`);
   });
 });
 

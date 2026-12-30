@@ -27,14 +27,13 @@ afterEach(() => {
   delete globalThis.SpeechSynthesisUtterance;
 });
 
-function tapBubbles(container) {
+function buildNumber(container) {
   const prompt = findAll(container, 'cp-prompt')[0];
-  const target = Number(/Pop (\d+)/.exec(prompt.textContent)[1]);
-  const bubbles = findAll(container, 'bubble').slice(0, target);
-  bubbles.forEach((b) => {
-    b.fire('pointerdown');
+  const target = Number(/build (\d+)/.exec(prompt.textContent)[1]);
+  for (let i = 0; i < target; i += 1) {
+    findAll(container, 'cp-tray')[0].fire('click');
     mock.timers.tick(400);
-  });
+  }
   return prompt;
 }
 
@@ -65,7 +64,7 @@ test('Count & Pop stop() prevents the next round, onDone and speech', () => {
   const container = makeContainer();
   let done = 0;
   const handle = countpop.play(container, 1, () => { done += 1; });
-  const prompt = tapBubbles(container);
+  const prompt = buildNumber(container);
   const before = prompt.textContent;
   const spokenBefore = spoken.length;
   const result = handle.stop();
@@ -81,7 +80,7 @@ test('Count & Pop finishes once with all stars when played through', () => {
   const results = [];
   countpop.play(container, 1, (r) => results.push(r));
   for (let i = 0; i < 6; i += 1) {
-    tapBubbles(container);
+    buildNumber(container);
     mock.timers.tick(1600);
   }
   assert.equal(results.length, 1);
@@ -131,21 +130,140 @@ test('both games show the robot in the given armor and default to training', () 
   assert.match(findAll(fx2, 'fx-robot')[0].innerHTML, /data-armor="training"/);
 });
 
-test('crowded Count & Pop rounds use the compact field and never exceed 22 bubbles', () => {
+test('Count & Pop: tapping the tray builds the stack one block at a time and counts aloud', () => {
+  mock.method(Math, 'random', () => 0.99);
+  try {
+    const container = makeContainer();
+    countpop.play(container, 1, () => {});
+    const target = Number(/build (\d+)/.exec(findAll(container, 'cp-prompt')[0].textContent)[1]);
+    assert.equal(target, 3);
+    assert.equal(findAll(container, 'block').length, 0);
+    spoken.length = 0;
+    for (let i = 1; i <= target; i += 1) {
+      findAll(container, 'cp-tray')[0].fire('click');
+      mock.timers.tick(400);
+      assert.equal(findAll(container, 'block').length, i);
+      assert.equal(findAll(container, 'block-stack')[0].dataset.count, String(i));
+    }
+    assert.deepEqual(spoken.slice(0, 2), ['one', 'two']);
+    assert.match(spoken[2], /^three\. Great job/);
+  } finally {
+    Math.random.mock.restore();
+  }
+});
+
+test('Count & Pop: the tray hides when the stack is full, so a block can never be added past the target', () => {
   mock.method(Math, 'random', () => 0.99);
   try {
     const container = makeContainer();
     countpop.play(container, 10, () => {});
-    const field = findAll(container, 'cp-field')[0];
-    const bubbles = findAll(container, 'bubble');
-    assert.ok(bubbles.length >= 20 && bubbles.length <= 22);
-    assert.ok(field.classList.contains('dense'));
-    const small = makeContainer();
-    countpop.play(small, 1, () => {});
-    assert.equal(findAll(small, 'cp-field')[0].classList.contains('dense'), false);
+    const target = Number(/build (\d+)/.exec(findAll(container, 'cp-prompt')[0].textContent)[1]);
+    assert.equal(target, 20);
+    const tray = findAll(container, 'cp-tray')[0];
+    for (let i = 0; i < target; i += 1) {
+      assert.equal(findAll(container, 'cp-tray').length, 1);
+      tray.fire('click');
+      mock.timers.tick(400);
+    }
+    assert.equal(findAll(container, 'cp-tray').length, 0);
+    tray.fire('click');
+    mock.timers.tick(400);
+    assert.equal(findAll(container, 'block').length, 20);
   } finally {
     Math.random.mock.restore();
   }
+});
+
+// Plays level 6 to the second round, which is the first subitise round.
+function startSubitise() {
+  const container = makeContainer();
+  const results = [];
+  const handle = countpop.play(container, 6, (r) => results.push(r));
+  buildNumber(container);
+  mock.timers.tick(1600);
+  return { container, results, handle, count: () => Number(findAll(container, 'block-stack')[0].dataset.count) };
+}
+const token = (container, value) => findAll(container, 'cp-token').find((t) => Number(t.dataset.value) === value);
+
+test('Count & Pop: a subitise round shows the stack without a numeral for 1.5 seconds, then hides it', () => {
+  const { container, count } = startSubitise();
+  const target = count();
+  assert.equal(findAll(container, 'block-numeral').length, 0);
+  assert.equal(findAll(container, 'cp-token').length, 0);
+  assert.equal(findAll(container, 'cp-tray').length, 0);
+  assert.equal(findAll(container, 'block').length, target);
+  mock.timers.tick(1499);
+  assert.equal(findAll(container, 'block-stack').length, 1);
+  mock.timers.tick(1);
+  assert.equal(findAll(container, 'block-stack').length, 0);
+  assert.equal(findAll(container, 'block').length, 0);
+  assert.ok(findAll(container, 'cp-token').length >= 3);
+  assert.ok(token(container, target));
+  assert.equal(findAll(container, 'cp-look').length, 1);
+});
+
+test('Count & Pop: Look again shows the stack again and then hides it', () => {
+  const { container, count } = startSubitise();
+  const target = count();
+  mock.timers.tick(1500);
+  findAll(container, 'cp-look')[0].fire('click');
+  mock.timers.tick(400);
+  assert.equal(findAll(container, 'block').length, target);
+  mock.timers.tick(1500);
+  assert.equal(findAll(container, 'block-stack').length, 0);
+  assert.ok(token(container, target));
+});
+
+test('Count & Pop: the right numeral finishes the round with a first-try score', () => {
+  const { container, results, handle, count } = startSubitise();
+  const target = count();
+  mock.timers.tick(1500);
+  token(container, target).fire('click');
+  mock.timers.tick(400);
+  assert.equal(findAll(container, 'block-stack')[0].dataset.count, String(target));
+  assert.deepEqual(handle.stop(), { correct: 2, total: 2, stars: 2 });
+  assert.equal(results.length, 0);
+});
+
+test('Count & Pop: two misses highlight the right numeral and show the stack again; the star stays, correct drops', () => {
+  const { container, handle, count } = startSubitise();
+  const target = count();
+  mock.timers.tick(1500);
+  const wrong = findAll(container, 'cp-token').find((t) => Number(t.dataset.value) !== target);
+  wrong.fire('click');
+  mock.timers.tick(400);
+  assert.equal(findAll(container, 'hint').length, 0);
+  assert.ok(spoken.some((t) => /^Try again/.test(t)));
+  wrong.fire('click');
+  mock.timers.tick(400);
+  assert.equal(findAll(container, 'hint').length, 1);
+  assert.equal(findAll(container, 'hint')[0].dataset.value, String(target));
+  assert.equal(findAll(container, 'block').length, target);
+  mock.timers.tick(5000);
+  assert.equal(findAll(container, 'block').length, target, 'the stack stays visible after the second miss');
+  token(container, target).fire('click');
+  mock.timers.tick(400);
+  assert.deepEqual(handle.stop(), { correct: 1, total: 2, stars: 2 });
+});
+
+test('Count & Pop never subitises below level 5', () => {
+  const container = makeContainer();
+  countpop.play(container, 1, () => {});
+  for (let i = 0; i < 6; i += 1) {
+    assert.match(findAll(container, 'cp-prompt')[0].textContent, /^Let's build \d+!$/);
+    assert.equal(findAll(container, 'cp-token').length, 0);
+    buildNumber(container);
+    mock.timers.tick(1600);
+  }
+});
+
+test('Count & Pop stop() during the show phase cancels the hide and speech', () => {
+  const { container, handle } = startSubitise();
+  const spokenBefore = spoken.length;
+  handle.stop();
+  mock.timers.tick(5000);
+  assert.equal(findAll(container, 'block-stack').length, 1);
+  assert.equal(spoken.length, spokenBefore);
 });
 
 function eatBlocks(container) {
