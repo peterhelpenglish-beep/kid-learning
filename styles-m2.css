@@ -1,2 +1,14 @@
 
 .dino-avatar { background-image:var(--dino-sprite, linear-gradient(135deg,#85c66b,#3d8455)); }
+
+/* Parent Mode */
+.pf-mode-heading{font-size:clamp(1.6rem,3vw,2.2rem);font-weight:900;color:#294638;margin:0 0 6px}
+.pf-mode-intro,.pf-mode-hint{color:#68786b;line-height:1.5;margin:0 0 16px}
+.pf-mode-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:14px 0 20px}
+.pf-mode-stat{display:flex;flex-direction:column;align-items:center;gap:4px;background:#edf5e9;border:1px solid #dce9d6;border-radius:16px;padding:12px 5px}
+.pf-mode-stat-icon{font-size:1.3rem}.pf-mode-stat strong{font-size:1.35rem;color:#294638}.pf-mode-stat small{font-size:.7rem;color:#68786b;font-weight:800}
+.pf-mode-stats+.pf-label{margin-top:8px}
+.pf-mode-back,.pf-mode-settings,.pf-open-mode{width:100%;min-height:48px;border:0;border-radius:14px;padding:12px 16px;font:inherit;font-weight:850;cursor:pointer;margin-top:9px}
+.pf-mode-back{background:#e7eee5;color:#34533e}.pf-mode-settings,.pf-open-mode{background:#d7edc9;color:#284b35}
+.pf-mode-hint{font-size:.85rem;margin:12px 0 4px}
+@media(max-width:480px){.pf-mode-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
