@@ -4,7 +4,7 @@ import { renderRobot } from '../robot.js';
 import {
   ROUNDS, numberWord, randInt, createTapLock, el, createStarBar, chime, showStarBurst, createLifecycle,
 } from './common.js';
-import { renderStack, countAloud, blockColour } from './blocks.js';
+import { renderStack, countAloud, blockColour, NUMERAL_COLOUR } from './blocks.js';
 
 const SETTLE_MS = 1500;
 const MISSING_FROM = 5;
@@ -115,7 +115,8 @@ export function play(container, level, onDone, armor = 'training') {
         const token = el('button', 'cp-token fx-token', String(value));
         token.type = 'button';
         token.dataset.value = String(value);
-        token.style.color = blockColour(value);
+        token.style.background = blockColour(value);
+        token.style.color = NUMERAL_COLOUR;
         token.setAttribute('aria-label', String(value));
         token.addEventListener('click', () => pick(value, token));
         nodes.push(token);

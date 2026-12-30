@@ -4,7 +4,7 @@ import { renderRobot } from '../robot.js';
 import {
   ROUNDS, randInt, createTapLock, el, createStarBar, chime, showStarBurst, createLifecycle,
 } from './common.js';
-import { renderStack, countAloud, blockColour } from './blocks.js';
+import { renderStack, countAloud, blockColour, NUMERAL_COLOUR } from './blocks.js';
 
 const SETTLE_MS = 1500;
 
@@ -86,6 +86,7 @@ export function play(container, level, onDone, armor = 'training') {
   function startRound() {
     const r = makeRound(tracker.level(), Math.random);
     const glyph = r.item.emoji;
+    const unit = [r.item.one, r.item.many];
     let misses = 0;
     let solved = false;
     let eaten = 0;
@@ -128,7 +129,7 @@ export function play(container, level, onDone, armor = 'training') {
     function askTotal() {
       board.innerHTML = '';
       controls.innerHTML = '';
-      board.append(renderStack(r.answer, { glyph, numeral: false }));
+      board.append(renderStack(r.answer, { glyph, unit, numeral: false }));
       countAloud(r.answer, life.say, 1);
       prompt.textContent = r.question;
       life.later(() => { if (!solved) life.say(r.question); }, 500 * r.answer + 600);
@@ -136,7 +137,8 @@ export function play(container, level, onDone, armor = 'training') {
         const token = el('button', 'wp-token', String(value));
         token.type = 'button';
         token.dataset.value = String(value);
-        token.style.color = blockColour(value);
+        token.style.background = blockColour(value);
+        token.style.color = NUMERAL_COLOUR;
         token.setAttribute('aria-label', String(value));
         token.addEventListener('click', () => pick(value, token));
         choices.push({ value, node: token });
@@ -146,7 +148,7 @@ export function play(container, level, onDone, armor = 'training') {
 
     if (r.kind === 'add') {
       const row = el('div', 'wp-pair');
-      row.append(renderStack(r.a, { glyph }), el('span', 'wp-plus', '+'), renderStack(r.b, { glyph }));
+      row.append(renderStack(r.a, { glyph, unit }), el('span', 'wp-plus', '+'), renderStack(r.b, { glyph, unit }));
       board.append(row);
       const join = el('button', 'wp-join', 'Put together');
       join.type = 'button';
@@ -159,6 +161,7 @@ export function play(container, level, onDone, armor = 'training') {
     }
     board.append(renderStack(r.a, {
       glyph,
+      unit,
       onCube: (index, cube) => {
         if (life.finished || eaten >= r.b || !tryTap()) return;
         cube.classList.add('eaten');

@@ -185,7 +185,7 @@
 
 /* Number blocks (shared) and Dino Eats Blocks */
 .block-stack { display:flex;flex-direction:column;align-items:center;gap:8px;min-width:88px;min-height:88px; }
-.block-numeral { font-size:clamp(40px,6vw,64px);font-weight:1000;line-height:1;text-shadow:0 3px 0 rgba(255,255,255,.9); }
+.block-numeral { min-width:1.4em;padding:2px 12px;border-radius:14px;text-align:center;font-size:clamp(40px,6vw,64px);font-weight:1000;line-height:1.1; }
 .block-grid { display:grid;grid-template-columns:repeat(5,var(--cube,clamp(44px,7vw,64px)));gap:6px; }
 .block {
   width:var(--cube,clamp(44px,7vw,64px));height:var(--cube,clamp(44px,7vw,64px));min-width:44px;min-height:44px;

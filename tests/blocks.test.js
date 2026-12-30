@@ -1,6 +1,6 @@
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { layout, blockColour, renderStack, countAloud } from '../src/games/blocks.js';
+import { layout, blockColour, NUMERAL_COLOUR, renderStack, countAloud } from '../src/games/blocks.js';
 import { installFakeDom, findAll } from './helpers/fake-dom.js';
 
 let restore;
@@ -64,4 +64,41 @@ test('renderStack can print a glyph (for example an emoji) on every cube', () =>
   const cubes = findAll(stack, 'block');
   assert.equal(cubes.length, 3);
   cubes.forEach((c) => assert.equal(c.textContent, '🍎'));
+});
+
+const luminance = (hex) => {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const contrast = (a, b) => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+};
+
+test('the numeral is dark with at least 4.5:1 contrast on every block colour from 1 to 10', () => {
+  for (let n = 1; n <= 10; n += 1) {
+    assert.ok(contrast(NUMERAL_COLOUR, blockColour(n)) >= 4.5, `${n} ${blockColour(n)}`);
+  }
+  const label = findAll(renderStack(4), 'block-numeral')[0];
+  assert.equal(label.textContent, '4');
+});
+
+test('the palette does not start with the red-orange-yellow-green-teal order', () => {
+  const famous = ['#e53935', '#fb8c00', '#f2b705', '#7cb342', '#00897b'];
+  const first = Array.from({ length: 5 }, (_, i) => blockColour(i + 1));
+  assert.notDeepEqual(first, famous);
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(blockColour(1).slice(i, i + 2), 16));
+  assert.ok(b > r && b > g, 'block 1 is blue');
+});
+
+test('a stack is labelled as an image, or a group when it holds buttons, with a neutral name', () => {
+  const plain = renderStack(3);
+  assert.equal(plain.attrs.role, 'img');
+  assert.equal(plain.attrs['aria-label'], '3 blocks');
+  const tappable = renderStack(3, { onCube: () => {} });
+  assert.equal(tappable.attrs.role, 'group');
+  assert.equal(tappable.attrs['aria-label'], '3 blocks');
+  assert.equal(renderStack(2, { glyph: '🍎', unit: ['apple', 'apples'] }).attrs['aria-label'], '2 apples');
+  assert.equal(renderStack(1, { glyph: '🍎', unit: ['apple', 'apples'] }).attrs['aria-label'], '1 apple');
 });
