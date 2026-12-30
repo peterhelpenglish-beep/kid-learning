@@ -1,25 +1,25 @@
-# X Learning
+# Dino Adventurer
 
-Ứng dụng học tiếng Anh và toán nhẹ nhàng cho bé, chạy trên iPad. Robot X (vàng kim - đen) đồng hành cùng bé qua hai trò chơi ngắn: đếm và bắn bóng (Count & Pop), cho robot ăn bằng phép cộng (Feed X). Mỗi ngày bé chơi một lượt khoảng 5 phút (3 hoạt động), sau đó màn hình khoá đến hôm sau. Không quảng cáo, không đồng hồ đếm ngược, không so điểm, không mất sao.
+A gentle learning adventure for young children. Dino explores a friendly prehistoric world while helping children practise early maths and English.
 
-Địa chỉ app: https://peterhelpenglish-beep.github.io/kid-learning/
+**Little steps, big discoveries!**
 
-## Mở trên iPad và thêm vào Màn hình chính
+## Design principles
+- Short sessions with three small activities; no countdowns or pressure.
+- Mistakes are safe: encouraging prompts and gentle hints.
+- Progress is based on participation, not accuracy.
+- No ads, in-app purchases, combat, scary content, random loot boxes, or competitive scores.
+- Calm ending and a clear stop after the daily session.
+- Large touch targets and spoken English prompts.
 
-1. Mở **Safari** trên iPad và vào địa chỉ ở trên.
-2. Bấm biểu tượng **Chia sẻ** (hình vuông có mũi tên lên) > **Thêm vào MH chính** (Add to Home Screen) > **Thêm**.
-3. Từ lần sau, mở app bằng biểu tượng robot X trên Màn hình chính. App chạy toàn màn hình và chơi được cả khi không có mạng.
+## First release
+The existing app foundation is retained: local progress, parent gate, optional Google Sheets sync, placement, and PWA support. The child-facing identity is changing from X Learning to Dino Adventurer. The legacy localStorage keys are intentionally kept so existing progress is not erased.
 
-Muốn đồng bộ tiến trình lên Google Sheet của bạn (tuỳ chọn), xem [docs/sheet-setup.md](docs/sheet-setup.md).
-
-## Chạy kiểm thử
-
-Cần Node.js 22 trở lên (không cần cài thêm gói nào):
-
-```
+## Run tests
+Requires Node.js 22+:
+```sh
 npm test
 ```
 
-## Triển khai
-
-App tự triển khai lên GitHub Pages mỗi khi có thay đổi trên nhánh `main`. Cần bật một lần: **Settings > Pages > Source: GitHub Actions**.
+## Deploy
+The GitHub Actions workflow deploys the `main` branch to GitHub Pages. Preview this feature branch with a pull request first.
