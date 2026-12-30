@@ -90,6 +90,22 @@ const solve = {
     const take = Number(/Take away (\d+)/.exec(one(c, 'cp-prompt').textContent)[1]);
     findAll(c, 'block').slice(0, take).forEach((b) => tap(b));
   }],
+  moreLess: ['more-less', (c) => {
+    const towers = findAll(c, 'mm-tower');
+    const counts = towers.map((t) => Number(findAll(t, 'block-stack')[0].dataset.count));
+    const more = /more/.test(one(c, 'cp-prompt').textContent);
+    const pick = more ? Math.max(...counts) : Math.min(...counts);
+    tap(towers[counts.indexOf(pick)]);
+  }],
+  numberTrain: ['number-train', (c) => {
+    while (one(c, 'nt-active')) {
+      const need = Number(one(c, 'nt-active').dataset.need);
+      const have = findAll(one(c, 'nt-active'), 'block').length;
+      for (let i = have; i < need; i += 1) tap(one(c, 'nt-tray'));
+      for (let i = need; i < have; i += 1) tap(findAll(one(c, 'nt-active'), 'block')[0]);
+      tap(one(c, 'nt-done'));
+    }
+  }],
 };
 
 // One wrong tap, made before solving, for the games that report first-try rounds.
@@ -124,6 +140,18 @@ const stumble = {
   wordBuilder: (c) => {
     const first = WORDS[one(c, 'word-picture').textContent][0];
     tap(findAll(c, 'word-tile').find((b) => b.textContent !== first));
+  },
+  moreLess: (c) => {
+    const towers = findAll(c, 'mm-tower');
+    const counts = towers.map((t) => Number(findAll(t, 'block-stack')[0].dataset.count));
+    const more = /more/.test(one(c, 'cp-prompt').textContent);
+    const pick = more ? Math.max(...counts) : Math.min(...counts);
+    tap(towers[counts.indexOf(pick) === 0 ? 1 : 0]);
+  },
+  numberTrain: (c) => {
+    const need = Number(one(c, 'nt-active').dataset.need);
+    for (let i = 0; i < (need === 1 ? 2 : 1); i += 1) tap(one(c, 'nt-tray'));
+    tap(one(c, 'nt-done'));
   },
 };
 

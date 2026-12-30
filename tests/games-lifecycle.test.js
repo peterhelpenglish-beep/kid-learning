@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import * as countpop from '../src/games/countpop.js';
 import * as feedx from '../src/games/feedx.js';
 import * as takeAway from '../src/games/take-away.js';
+import * as moreLess from '../src/games/more-less.js';
+import * as numberTrain from '../src/games/number-train.js';
 import { createLifecycle } from '../src/games/common.js';
 import { installFakeDom, findAll, makeContainer } from './helpers/fake-dom.js';
 
@@ -209,4 +211,137 @@ test('Take away: a block tapped beyond the request returns, Dino says so, stars 
     mock.timers.tick(1600);
   }
   assert.deepEqual(results, [{ correct: 5, total: 6, stars: 6 }]);
+});
+
+const tapNode = (node) => {
+  node.fire('click');
+  mock.timers.tick(400);
+};
+
+function pickTower(container, right) {
+  const towers = findAll(container, 'mm-tower');
+  const counts = towers.map((t) => Number(findAll(t, 'block-stack')[0].dataset.count));
+  const more = /more/.test(findAll(container, 'cp-prompt')[0].textContent);
+  const best = more ? Math.max(...counts) : Math.min(...counts);
+  const index = counts.indexOf(best);
+  return towers[right ? index : 1 - index];
+}
+
+test('Tall Towers: the right tower scores a star; two wrong taps highlight the right tower and the round is not first-try', () => {
+  const container = makeContainer();
+  const results = [];
+  const handle = moreLess.play(container, 3, (r) => results.push(r));
+  const bigQuestion = findAll(container, 'cp-prompt')[0].textContent;
+  assert.ok(/more|fewer/.test(bigQuestion));
+  assert.equal(findAll(container, 'mm-same').length, 0, 'no Same button below level 8');
+  tapNode(pickTower(container, false));
+  assert.equal(findAll(container, 'hint').length, 0);
+  tapNode(pickTower(container, false));
+  const right = pickTower(container, true);
+  assert.ok(right.classList.contains('hint'));
+  tapNode(right);
+  assert.equal(handle.stop().stars, 1);
+  mock.timers.tick(5000);
+  assert.equal(results.length, 0);
+});
+
+test('Tall Towers finishes once with first-try rounds counted, then nothing fires', () => {
+  const container = makeContainer();
+  const results = [];
+  moreLess.play(container, 1, (r) => results.push(r));
+  for (let i = 0; i < 6; i += 1) {
+    if (i === 0) tapNode(pickTower(container, false));
+    tapNode(pickTower(container, true));
+    mock.timers.tick(1600);
+  }
+  mock.timers.tick(10000);
+  assert.deepEqual(results, [{ correct: 5, total: 6, stars: 6 }]);
+});
+
+test('Tall Towers offers a Same button from level 8, and Same is right for equal towers', () => {
+  mock.method(Math, 'random', () => 0.1);
+  try {
+    const container = makeContainer();
+    const results = [];
+    moreLess.play(container, 8, (r) => results.push(r));
+    for (let i = 0; i < 6; i += 1) {
+      assert.equal(findAll(container, 'mm-same').length, 1);
+      const counts = findAll(container, 'mm-tower').map((t) => findAll(t, 'block-stack')[0].dataset.count);
+      assert.equal(counts[0], counts[1]);
+      if (i === 0) tapNode(findAll(container, 'mm-tower')[0]);
+      tapNode(findAll(container, 'mm-same')[0]);
+      mock.timers.tick(1600);
+    }
+    assert.deepEqual(results, [{ correct: 5, total: 6, stars: 6 }]);
+  } finally {
+    Math.random.mock.restore();
+  }
+});
+
+const activeCar = (container) => findAll(container, 'nt-active')[0];
+const builtCount = (container) => findAll(activeCar(container), 'block').length;
+
+function buildCar(container) {
+  while (activeCar(container)) {
+    const need = Number(activeCar(container).dataset.need);
+    for (let i = 0; i < need; i += 1) tapNode(findAll(container, 'nt-tray')[0]);
+    tapNode(findAll(container, 'nt-done')[0]);
+  }
+}
+
+test('Number Train counts each block aloud, completes the car on Done and speaks the whole train', () => {
+  const container = makeContainer();
+  numberTrain.play(container, 3, () => {});
+  const need = Number(/\d+/.exec(findAll(container, 'nt-goal')[0].textContent)[0]);
+  for (let i = 1; i <= need; i += 1) {
+    tapNode(findAll(container, 'nt-tray')[0]);
+    assert.equal(builtCount(container), i);
+    assert.equal(spoken[spoken.length - 1], ['', 'one', 'two', 'three', 'four', 'five', 'six'][i]);
+  }
+  tapNode(findAll(container, 'nt-done')[0]);
+  assert.equal(findAll(container, 'nt-active').length, 0);
+  assert.ok(spoken.some((t) => /^The train counts/.test(t)));
+});
+
+test('Number Train: a wrong Done never fails, blocks tap off, and two misses show the number and highlight the car', () => {
+  const container = makeContainer();
+  numberTrain.play(container, 5, () => {});
+  tapNode(findAll(container, 'nt-done')[0]);
+  assert.equal(findAll(container, 'hint').length, 0, 'Done with no blocks is a gentle nudge, not a miss');
+  assert.ok(findAll(container, 'nt-goal')[0].textContent.includes('?'));
+  const need = Number(activeCar(container).dataset.need);
+  const wrong = need === 2 ? 3 : 2;
+  while (builtCount(container) < wrong) tapNode(findAll(container, 'nt-tray')[0]);
+  tapNode(findAll(container, 'nt-done')[0]);
+  assert.equal(findAll(container, 'hint').length, 0);
+  tapNode(findAll(container, 'nt-tray')[0]);
+  tapNode(findAll(activeCar(container), 'block')[0]);
+  assert.equal(builtCount(container), wrong);
+  tapNode(findAll(container, 'nt-done')[0]);
+  assert.equal(findAll(container, 'hint').length, 1);
+  assert.ok(findAll(container, 'nt-goal')[0].textContent.includes(String(need)));
+});
+
+test('Number Train stop() prevents the next round, onDone and speech', () => {
+  const container = makeContainer();
+  let done = 0;
+  const handle = numberTrain.play(container, 1, () => { done += 1; });
+  buildCar(container);
+  const spokenBefore = spoken.length;
+  assert.deepEqual(handle.stop(), { correct: 1, total: 1, stars: 1 });
+  mock.timers.tick(5000);
+  assert.equal(done, 0);
+  assert.equal(spoken.length, spokenBefore);
+});
+
+test('Number Train finishes once with every star, and nothing fires after it', () => {
+  const container = makeContainer();
+  const results = [];
+  numberTrain.play(container, 1, (r) => results.push(r));
+  for (let i = 0; i < 6; i += 1) {
+    buildCar(container);
+    mock.timers.tick(1600);
+  }
+  mock.timers.tick(10000);
+  assert.deepEqual(results, [{ correct: 6, total: 6, stars: 6 }]);
 });

@@ -14,6 +14,8 @@ import { play as playWordBuilder } from './games/word-builder.js';
 import { play as playTraceShapes } from './games/trace-shapes.js';
 import { play as playTraceGlyphs } from './games/trace-glyphs.js';
 import { play as playTakeAway } from './games/take-away.js';
+import { play as playMoreLess } from './games/more-less.js';
+import { play as playNumberTrain } from './games/number-train.js';
 import { el } from './games/common.js';
 import { enqueue } from './sync.js';
 import { attachParentAccess } from './parent.js';
@@ -36,12 +38,14 @@ export const GAMES = {
   traceShapes: { key: 'count', play: playTraceShapes },
   traceGlyphs: { key: 'count', play: playTraceGlyphs },
   takeAway: { key: 'feed', play: playTakeAway },
+  moreLess: { key: 'count', play: playMoreLess },
+  numberTrain: { key: 'count', play: playNumberTrain },
 };
 // Only these two games steer the stored count/feed levels (placement and parent levels); the others just report.
 const ADAPTIVE = new Set(['countpop', 'feedx']);
 const WORLD_GAMES = [
-  ['countpop','feedx','memory','colours'],
-  ['countpop','feedx','takeAway','letters','firstSounds'],
+  ['countpop','feedx','memory','colours','moreLess','numberTrain'],
+  ['countpop','feedx','takeAway','numberTrain','letters','firstSounds'],
   ['memory','shapes','patterns','traceShapes','traceGlyphs'],
   ['letters','takeAway','firstSounds','wordBuilder','patterns','traceGlyphs'],
 ];
@@ -58,6 +62,8 @@ export const GAME_INFO = {
   traceShapes: { icon: '✏️', name: 'Trace Shapes', detail: 'Trace along the dots' },
   traceGlyphs: { icon: '🔡', name: 'Trace Letters', detail: 'Trace numbers and letters' },
   takeAway: { icon: '🍎', name: 'Dino Eats Blocks', detail: 'Take blocks away' },
+  moreLess: { icon: '⚖️', name: 'Tall Towers', detail: 'Which tower has more?' },
+  numberTrain: { icon: '🚂', name: 'Number Train', detail: 'Build the missing car' },
 };
 // Keys of assets/worlds/world-manifest.json, in progression order.
 export const WORLD_IDS = ['valley','river','fossil','rainbow'];
