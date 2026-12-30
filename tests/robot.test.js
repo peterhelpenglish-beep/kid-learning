@@ -9,8 +9,7 @@ test('each explorer outfit renders the supplied Dino character with a stable out
     const markup = renderRobot(armor);
     assert.ok(markup.startsWith('<div class="dino-avatar"'));
     assert.ok(markup.includes(`data-armor="${armor}"`));
-    assert.ok(markup.includes('friendly explorer'));
-    assert.ok(markup.includes('data-pose="idle"'));
+    assert.ok(markup.includes('data-state="idle"'));
   });
 });
 
@@ -26,11 +25,9 @@ test('character is original and contains no copyrighted character references', (
   });
 });
 
-test('character supports the four animation states used by the game UI', () => {
-  ['idle', 'walk', 'jump', 'roar'].forEach((pose) => {
-    assert.ok(renderRobot('training', pose).includes(`data-pose="${pose}"`));
-  });
-  assert.ok(renderRobot('training', 'unknown').includes('data-pose="idle"'));
+test('robot shows the sprite state for a game event and idles for unknown ones', () => {
+  assert.ok(renderRobot('training', 'correct').includes('data-state="laugh"'));
+  assert.ok(renderRobot('training', 'unknown').includes('data-state="idle"'));
 });
 
 test('outfits remain visually addressable as distinct data attributes', () => {

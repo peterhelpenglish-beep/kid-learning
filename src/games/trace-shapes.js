@@ -57,7 +57,6 @@ export function play(container,level,onDone,armor='training') {
  const root=el('div','game trace-game'),bar=createStarBar(ROUNDS),stage=el('div','game-stage trace-stage');
  const prompt=el('div','cp-prompt'),instruction=el('p','trace-instruction');
  const canvas=el('div','trace-canvas'),dino=el('div','trace-dino');
- dino.innerHTML=renderRobot(armor,'think');
  stage.append(prompt,instruction,canvas,dino);root.append(bar.bar,stage);container.append(root);
 
  function updateDot(point) {
@@ -75,16 +74,17 @@ export function play(container,level,onDone,armor='training') {
   tracker.record(true);stars++;correct++;round++;bar.fill(stars);chime();showStarBurst(stage);
   instruction.textContent='Beautiful tracing! ⭐';
   say('You traced the '+current.shape+'! Great job!');
-  dino.innerHTML=renderRobot(armor,'celebrate');
+  dino.innerHTML=renderRobot(armor,'correct');
   life.later(()=>round>=ROUNDS?finish():startRound(),1100);
  }
  function startRound() {
   current=makeRound(tracker.level(),Math.random);busy=false;tracing=false;progress=0;pointerId=null;
-  canvas.innerHTML='';
+  canvas.innerHTML='';dino.innerHTML=renderRobot(armor,'puzzle');
   prompt.textContent='Trace the dotted '+current.shape+'!';
   instruction.textContent='Start at the glowing dot and follow the path.';
   const polyline=current.path.map(p=>p.join(',')).join(' ');
   canvas.innerHTML=`<svg class="trace-svg" viewBox="0 0 100 100" role="img" aria-label="Dotted ${current.shape} tracing path"><polyline class="trace-guide" points="${polyline}"></polyline><circle class="trace-start" cx="${current.path[0][0]}" cy="${current.path[0][1]}" r="5"></circle></svg><span class="trace-dot" aria-hidden="true"></span>`;
+  updateDot(current.path[0]);
   life.say('Trace the dotted '+current.shape+'. Follow the glowing dot.');
  }
  canvas.addEventListener('pointerdown',event=>{

@@ -9,9 +9,9 @@ export const NEXT_MS = 900;
 export const DONE_MS = 2500;
 export const TAP_GUARD_MS = 400;
 
-function robotBox(storage, className) {
+function robotBox(storage, className, event) {
   const box = el('div', className);
-  box.innerHTML = renderRobot(armorForLevel(levelForXp(loadState(storage).xp)));
+  box.innerHTML = renderRobot(armorForLevel(levelForXp(loadState(storage).xp)), event);
   return box;
 }
 
@@ -23,7 +23,7 @@ export function showFirstRun(container, storage, onPlay, onParent) {
   const parent = el('button', 'btn-small first-run-parent', 'Phụ huynh chọn mức');
   parent.type = 'button';
   parent.addEventListener('click', onParent);
-  screen.append(robotBox(storage, 'robot-big wave'), el('h1', 'title', "Hi! I'm Dino"), play, parent);
+  screen.append(robotBox(storage, 'robot-big wave', 'start'), el('h1', 'title', "Hi! I'm Dino"), play, parent);
   container.innerHTML = '';
   container.append(screen);
 }
@@ -63,7 +63,7 @@ export function runPlacement(container, storage, now, onDone, rng = Math.random)
     const levels = scorePlacement(answers);
     savePlacement(storage, 'child', levels, isoDateLocal(now));
     const screen = el('div', 'screen');
-    screen.append(robotBox(storage, 'robot-big pop'), el('h1', 'title', "Great job! Let's go!"));
+    screen.append(robotBox(storage, 'robot-big pop', 'done'), el('h1', 'title', "Great job! Let's go!"));
     container.innerHTML = '';
     container.append(screen);
     life.say("Great job! Let's go!");
@@ -84,7 +84,7 @@ export function runPlacement(container, storage, now, onDone, rng = Math.random)
     const status = el('div', 'pl-text pl-status', '');
     const { prompt, speech } = promptFor(q);
     // Tapping Dino repeats the question, so it is playable without reading or sound.
-    const robot = robotBox(storage, 'robot-small pl-robot');
+    const robot = robotBox(storage, 'robot-small pl-robot', 'question');
     robot.addEventListener('click', () => life.say(speech));
     stage.append(robot, prompt, status);
     root.append(dots, stage, tray);

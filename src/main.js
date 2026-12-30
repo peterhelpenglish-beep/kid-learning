@@ -1,6 +1,5 @@
-import { DINO_SPRITE } from '../assets/dino-art.js';
-import { runSession, isLockedToday, isoDateLocal, needsRefresh } from './session.js';
-import { unlockAudio, getAudioSettings, setAudioSettings, startMusic, stopMusic, say } from './speech.js';
+import { WORLD_IDS, runSession, isLockedToday, isoDateLocal, needsRefresh } from './session.js';
+import { unlockAudio, getAudioSettings, setAudioSettings, startMusic, stopMusic, playGreeting, say } from './speech.js';
 import { flush } from './sync.js';
 import { getSheetUrl, saveSheetUrl, readSheetFromHash } from './config.js';
 import { attachParentAccess, openParentForm } from './parent.js';
@@ -11,10 +10,10 @@ import { renderRobot } from './robot.js';
 import { levelForXp, armorForLevel, xpToNext } from './levels.js';
 
 const WORLDS = [
-  { name: 'Leafy Valley', emoji: '🌳', detail: 'Counting, colours & little creatures', week: 'WORLD 01', scene: 'valley' },
-  { name: 'Pebble River', emoji: '💧', detail: 'Numbers, adding & first letters', week: 'WORLD 02', scene: 'river' },
-  { name: 'Fossil Garden', emoji: '🦴', detail: 'ABC sounds, shapes & patterns', week: 'WORLD 03', scene: 'fossil' },
-  { name: 'Rainbow Sky Island', emoji: '🌈', detail: 'Little words & big discoveries', week: 'WORLD 04', scene: 'rainbow' },
+  { name: 'Leafy Valley', emoji: '🌳', detail: 'Counting, colours & little creatures', week: 'WORLD 01' },
+  { name: 'Pebble River', emoji: '💧', detail: 'Numbers, adding & first letters', week: 'WORLD 02' },
+  { name: 'Fossil Garden', emoji: '🦴', detail: 'ABC sounds, shapes & patterns', week: 'WORLD 03' },
+  { name: 'Rainbow Sky Island', emoji: '🌈', detail: 'Little words & big discoveries', week: 'WORLD 04' },
 ];
 
 export function worldIndexForSessions(sessions) {
@@ -96,9 +95,9 @@ function restart() {
   start();
 }
 
-function addDino(parent, className, armor) {
+function addDino(parent, className, armor, event) {
   const box = el('div', className);
-  box.innerHTML = renderRobot(armor);
+  box.innerHTML = renderRobot(armor, event);
   return box;
 }
 
@@ -115,14 +114,14 @@ function renderWorldMap(state, activeIndex, onWorldTap) {
     const current = index === activeIndex;
     const visited = index < activeIndex;
     const card = button(
-      `world-card world-${world.scene}${current ? ' current' : ''}${visited ? ' visited' : ''}${index > activeIndex ? ' locked' : ''}`,
+      `world-card world-${WORLD_IDS[index]}${current ? ' current' : ''}${visited ? ' visited' : ''}${index > activeIndex ? ' locked' : ''}`,
       '',
       () => onWorldTap(index),
       `${world.name}, ${current ? 'current world' : visited ? 'explored' : 'locked'}`
     );
     card.disabled = index > activeIndex;
     const art = el('div', 'world-art');
-    art.append(el('span', 'world-sun'), el('span', 'world-hill hill-back'), el('span', 'world-hill hill-front'), el('span', 'world-landmark', world.emoji));
+    art.append(el('span', 'world-landmark', world.emoji));
     const label = el('div', 'world-label');
     const number = el('span', 'world-number', String(index + 1).padStart(2, '0'));
     const name = el('strong', 'world-name', world.name);
@@ -185,7 +184,7 @@ function openAudioPanel(root) {
     row.append(copy, toggle);
     body.append(row);
   });
-  body.append(el('p', 'audio-footnote', 'For the most natural character voice and a fully produced soundtrack, the app can also use recorded audio files. The current voice uses the best English voice available on the device.'));
+  body.append(el('p', 'audio-footnote', 'Dino’s hello is a recorded voice. Other prompts use the best English voice available on this device.'));
   openPanel(root, 'Sound & voice', body);
 }
 
@@ -287,7 +286,9 @@ function renderHome(app, state) {
   profile.append(profileDino, profileCopy, xpWrap);
 
   const brand = el('div', 'brand-lockup');
-  brand.append(el('div', 'brand-kicker', 'LEARN  •  PLAY  •  EXPLORE'), el('div', 'brand-name', 'DINO <span>ADVENTURER</span>'));
+  const brandName = el('div', 'brand-name', 'DINO ');
+  brandName.append(el('span', '', 'ADVENTURER'));
+  brand.append(el('div', 'brand-kicker', 'LEARN  •  PLAY  •  EXPLORE'), brandName);
   const resources = el('div', 'topbar-actions');
   const stars = el('div', 'resource-pill');
   stars.append(el('span', 'resource-icon', '⭐'), el('strong', '', String(state.stars)), el('small', '', 'STARS'));
@@ -301,7 +302,6 @@ function renderHome(app, state) {
   const hero = el('section', 'hero-panel');
   const heroArt = el('div', 'hero-art');
   heroArt.setAttribute('aria-hidden', 'true');
-  const horizon = el('div', 'hero-horizon');
   const heroCopy = el('div', 'hero-copy');
   const greeting = el('div', 'hero-tag', '🌿  TODAY’S ADVENTURE');
   const title = el('h1', 'hero-title', 'Ready for a dino-sized adventure?');
@@ -313,10 +313,10 @@ function renderHome(app, state) {
   actionCopy.append(el('strong', '', 'Start today’s adventure'), el('small', '', 'A gentle 5-minute journey'));
   action.append(actionIcon, actionCopy, el('span', 'button-spark', '✦'));
   heroCopy.append(greeting, title, subtitle, speech, action);
-  const heroDino = addDino(null, 'hero-dino', armorForLevel(level));
+  const heroDino = addDino(null, 'hero-dino', armorForLevel(level), 'start');
   heroDino.setAttribute('aria-label', 'Dino the friendly explorer');
   attachParentAccess(heroDino, app, storage, restart);
-  hero.append(heroArt, horizon, heroCopy, heroDino);
+  hero.append(heroArt, heroCopy, heroDino);
   left.append(hero);
 
   const map = renderWorldMap(state, currentWorld, (index) => {
@@ -381,6 +381,7 @@ function startAdventure(app) {
   busy = true;
   unlockAudio();
   startMusic();
+  playGreeting();
   app.innerHTML = '';
   runSession(app, storage, new Date(), {
     onDone: () => {
@@ -398,6 +399,7 @@ export function start() {
   renderedDate = isoDateLocal(new Date());
   syncQuietly(storage);
   adoptExistingPlayer(storage, isoDateLocal(new Date()));
+  app.dataset.world = WORLD_IDS[worldIndexForSessions(loadState(storage).sessions)];
 
   if (isLockedToday(storage, new Date())) {
     runSession(app, storage, new Date(), { onChange: restart });
@@ -409,6 +411,7 @@ export function start() {
       busy = true;
       unlockAudio();
       startMusic();
+      playGreeting();
       runPlacement(app, storage, new Date(), () => {
         busy = false;
         placedThisLoad = true;
@@ -427,7 +430,6 @@ function refreshIfNewDay() {
 }
 
 if (typeof document !== 'undefined') {
-  document.documentElement.style.setProperty('--dino-sprite', `url("${DINO_SPRITE}")`);
   storage = getStorage();
   consumeSheetHash(storage, window);
   requestPersistence();

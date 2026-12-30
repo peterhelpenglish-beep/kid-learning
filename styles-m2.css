@@ -1,46 +1,54 @@
 /* Shared Dino poses, game UI, and responsive interaction polish. */
-.dino-avatar {
-  background-image:var(--dino-sprite,linear-gradient(135deg,#85c66b,#3d8455));
-  background-size:contain;background-repeat:no-repeat;background-position:center bottom;
-  transform-origin:50% 88%;will-change:transform;
+.dino-avatar { display:flex;align-items:flex-end;justify-content:center;width:100%;height:100%; }
+.dino-sprite {
+  flex:none;width:100%;aspect-ratio:1;background:url("assets/character/dino-atlas.webp") 0 0/400% 200% no-repeat;
+  transform-origin:50% 95%;
 }
-.dino-avatar[data-pose="idle"] { animation:dino-idle 3.2s ease-in-out infinite; }
-.dino-avatar[data-pose="walk"] { animation:dino-walk .48s ease-in-out infinite alternate; }
-.dino-avatar[data-pose="jump"] { animation:dino-jump .65s cubic-bezier(.3,.8,.4,1) infinite alternate; }
-.dino-avatar[data-pose="roar"] { animation:dino-roar .45s ease-in-out infinite alternate; }
-.dino-avatar[data-pose="celebrate"] { animation:dino-celebrate .55s ease-in-out 3; }
-.dino-avatar[data-pose="think"] { animation:dino-think 2.8s ease-in-out infinite; }
-.dino-avatar[data-pose="wave"] { animation:dino-wave .8s ease-in-out 3; }
-.dino-avatar[data-pose="run"] { animation:dino-run .3s ease-in-out infinite alternate; }
+.dino-sprite[data-state="idle"],.dino-sprite[data-state="point"] { animation:dino-idle 3.2s ease-in-out infinite; }
+.dino-sprite[data-state="think"] { animation:dino-think 2.8s ease-in-out infinite; }
+.dino-sprite[data-state="wave"] { animation:dino-wave .8s ease-in-out 3; }
+.dino-sprite[data-state="laugh"],.dino-sprite[data-state="celebrate"] { animation:dino-celebrate .55s ease-in-out 3; }
+.dino-sprite[data-state="walk"] { animation:dino-walk .6s step-end infinite; }
+@keyframes dino-idle { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-4px)} }
+@keyframes dino-walk { 0%{background-position:33.333% 0} 50%{background-position:66.667% 0} }
 @keyframes dino-celebrate { 0%,100%{transform:translateY(0) rotate(0) scale(1)} 35%{transform:translateY(-18px) rotate(-5deg) scale(1.05)} 70%{transform:translateY(-4px) rotate(5deg) scale(1.02)} }
 @keyframes dino-think { 0%,100%{transform:rotate(0) translateY(0)} 50%{transform:rotate(-4deg) translateY(-3px)} }
 @keyframes dino-wave { 0%,100%{transform:rotate(0)} 30%{transform:rotate(8deg)} 65%{transform:rotate(-7deg)} }
-@keyframes dino-run { from{transform:translateY(0) rotate(-6deg)} to{transform:translateY(-7px) rotate(6deg)} }
+
+/* World scenes: #app carries the current world, cards carry their own. */
+[data-world="valley"],.world-valley { --world-image:url("assets/worlds/leafy-valley.webp"); }
+[data-world="river"],.world-river { --world-image:url("assets/worlds/pebble-river.webp"); }
+[data-world="fossil"],.world-fossil { --world-image:url("assets/worlds/fossil-garden.webp"); }
+[data-world="rainbow"],.world-rainbow { --world-image:url("assets/worlds/rainbow-sky-island.webp"); }
+.screen,.game { background:linear-gradient(rgba(255,254,241,.28),rgba(255,254,241,.28)),var(--world-image) center/cover no-repeat; }
+.screen > .title,.completion-kicker,.locked-stars,.locked-hint,.calm-text,.dance-cue,
+.cp-counter,.memory-status,.letter-word,.trace-instruction,.pl-text:not(:empty),.fx-prompt,.word-slots {
+  padding:8px 20px;border-radius:20px;background:rgba(255,254,241,.94);
+}
+.locked-hint,.calm-text { color:#3d5f4c; }
+.completion-kicker { color:#7a4f0c;font-weight:900;letter-spacing:.08em; }
+.locked-stars { color:#94590a; }
+.pl-status { color:#7a4f0c; }
 
 /* A consistent frame for each mini-game */
-.game {
-  gap:10px;min-height:100vh;min-height:100dvh;
-  background:
-    radial-gradient(ellipse at 50% 0%,rgba(255,255,255,.65),transparent 38%),
-    linear-gradient(160deg,#b5e9eb 0%,#dbf2dc 56%,#fff0d2 100%);
-}
+.game { gap:10px; }
 .game-stage {
-  gap:clamp(12px,2vh,20px);padding:clamp(14px,2.4vw,28px);
-  border-radius:clamp(20px,3vw,32px);
-  background:
-    radial-gradient(circle at 15% 15%,rgba(255,255,255,.72) 0 3%,transparent 3.5%),
-    radial-gradient(circle at 85% 10%,rgba(255,255,255,.5) 0 4%,transparent 4.5%),
-    linear-gradient(180deg,rgba(245,252,229,.9),rgba(255,255,255,.67));
+  gap:clamp(12px,2vh,20px);padding:clamp(14px,2.4vw,28px);border-radius:clamp(20px,3vw,32px);
+  background:rgba(255,254,241,.3);
 }
 .game .star-bar { align-self:center;padding:6px 18px; }
 .game .star-pip { font-size:clamp(22px,3vw,30px); }
 .game .cp-prompt { max-width:min(800px,95%);text-wrap:balance;box-shadow:0 7px 16px rgba(49,102,71,.1); }
 .game .cp-robot,.game .fx-robot,.game .memory-dino,.game .shape-dino,.game .colour-dino,
 .game .letter-dino,.game .sound-dino,.game .pattern-dino,.game .word-dino,.game .trace-dino { filter:drop-shadow(0 9px 6px rgba(31,86,58,.15)); }
+.memory-dino,.shape-dino,.colour-dino,.letter-dino,.sound-dino,.pattern-dino,.word-dino,.trace-dino {
+  flex:none;width:clamp(110px,17vh,190px);height:clamp(110px,17vh,190px);
+}
+.word-dino { width:110px;height:110px; }
 
 /* Memory Match */
 .memory-stage { justify-content:flex-start; }
-.memory-status { margin:0;color:#648a74;font-size:clamp(14px,2vw,20px);font-weight:800;text-align:center; }
+.memory-status { margin:0;color:#3d5f4c;font-size:clamp(14px,2vw,20px);font-weight:800;text-align:center; }
 .memory-board {
   width:min(800px,96%);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
   gap:clamp(8px,1.5vw,14px);align-content:center;justify-items:stretch;margin:auto;
@@ -62,7 +70,7 @@
 .shape-choice { width:clamp(46px,6vw,64px);height:clamp(42px,5vw,56px);display:grid;place-items:center;border:1px solid #fff;border-radius:15px;background:#fffdf0;font-size:clamp(22px,3vw,30px);box-shadow:0 4px 0 #d7e3c6; }
 .shape-field {
   width:min(850px,98%);flex:1;min-height:150px;display:grid;
-  grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:clamp(6px,1.3vw,13px);
+  grid-template-columns:repeat(auto-fit,minmax(clamp(65px,9vw,100px),1fr));gap:clamp(6px,1.3vw,13px);
   align-content:center;justify-items:center;
 }
 .shape-piece {
@@ -79,7 +87,7 @@
 /* Colour Quest */
 .colour-swatches { display:flex;justify-content:center;gap:10px;flex-wrap:wrap; }
 .colour-swatch { width:clamp(26px,3.5vw,38px);height:clamp(26px,3.5vw,38px);border:3px solid #fff;border-radius:50%;box-shadow:0 3px 7px rgba(37,85,63,.15); }
-.colour-field { width:min(850px,98%);flex:1;min-height:140px;display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));gap:clamp(7px,1.4vw,14px);align-content:center;justify-items:center; }
+.colour-field { width:min(850px,98%);flex:1;min-height:140px;display:grid;grid-template-columns:repeat(auto-fit,minmax(clamp(66px,8.8vw,98px),1fr));gap:clamp(7px,1.4vw,14px);align-content:center;justify-items:center; }
 .colour-piece {
   width:clamp(66px,8.8vw,98px);height:clamp(66px,8.8vw,98px);min-width:var(--tap);min-height:var(--tap);
   display:grid;place-items:center;border:3px solid #fff;border-radius:22px;
@@ -97,7 +105,7 @@
   border:4px solid #fff;border-radius:25px;background:linear-gradient(145deg,#ffdf84,#f9b956);
   box-shadow:0 7px 0 #d79744;color:#6d4c23;font-size:clamp(45px,7vw,76px);font-weight:1000;
 }
-.letter-word { color:#427c59;font-size:clamp(20px,3vw,30px);font-weight:1000; }
+.letter-word { color:#376a4e;font-size:clamp(20px,3vw,30px);font-weight:1000; }
 .letter-choices,.sound-choices { display:flex;justify-content:center;flex-wrap:wrap;gap:clamp(10px,2vw,18px); }
 .letter-tile {
   width:clamp(68px,9vw,96px);height:clamp(68px,9vw,96px);min-width:var(--tap);min-height:var(--tap);
@@ -137,8 +145,8 @@
 .word-reset { background:#edf6e7;color:#5b8168;box-shadow:0 4px 0 #c7dbc0; }
 
 /* True tracing (pointer/finger follows the SVG guide) */
-.trace-instruction { margin:0;color:#6c8c74;font-size:clamp(14px,2vw,19px);font-weight:850;text-align:center; }
-.trace-canvas { position:relative;width:min(360px,58vw,42vh);height:min(360px,58vw,42vh);min-width:220px;min-height:220px;touch-action:none;user-select:none; }
+.trace-instruction { margin:0;color:#3d5f4c;font-size:clamp(14px,2vw,19px);font-weight:850;text-align:center; }
+.trace-canvas { position:relative;border-radius:20px;background:rgba(255,254,241,.94);width:min(360px,58vw,42vh);height:min(360px,58vw,42vh);min-width:220px;min-height:220px;touch-action:none;user-select:none; }
 .trace-svg { width:100%;height:100%;overflow:visible; }
 .trace-guide { fill:none;stroke:#8fc98b;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:2 5; }
 .trace-start { fill:#ffc95a;stroke:#fff;stroke-width:2;filter:drop-shadow(0 0 5px rgba(255,202,87,.65)); }
@@ -168,5 +176,5 @@
  .trace-canvas { width:min(310px,78vw,38vh);height:min(310px,78vw,38vh);min-width:200px;min-height:200px; }
 }
 @media(prefers-reduced-motion:reduce) {
- .dino-avatar { animation:none!important; }
+ .dino-sprite { animation:none!important; }
 }

@@ -86,3 +86,26 @@ test('navigations ignore the query string, other requests do not', () => {
   assert.equal(env.matchCalls[0].opts.ignoreSearch, true);
   assert.equal(env.matchCalls[1].opts, undefined);
 });
+
+test('cached audio answers Range requests with 206, which Safari needs to play it', async () => {
+  const env = load();
+  Object.assign(env.ctx, { Response });
+  const cached = () => new Response('0123456789', { headers: { 'Content-Type': 'audio/mpeg' } });
+  env.ctx.caches.match = async () => cached();
+  const get = (range) => {
+    let out;
+    env.handlers.fetch({
+      request: { method: 'GET', url: 'https://x/a.mp3', headers: new Headers(range ? { range } : {}) },
+      respondWith: (p) => { out = p; },
+    });
+    return out;
+  };
+  const probe = await get('bytes=0-1');
+  assert.equal(probe.status, 206);
+  assert.equal(probe.headers.get('Content-Range'), 'bytes 0-1/10');
+  assert.equal(probe.headers.get('Content-Type'), 'audio/mpeg');
+  assert.equal(await probe.text(), '01');
+  assert.equal(await (await get('bytes=4-')).text(), '456789');
+  assert.equal((await get('bytes=99-')).status, 416);
+  assert.equal((await get()).status, 200);
+});

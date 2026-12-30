@@ -39,6 +39,8 @@ const WORLD_GAMES = [
   ['memory','shapes','patterns','traceShapes'],
   ['letters','firstSounds','wordBuilder','patterns'],
 ];
+// Keys of assets/worlds/world-manifest.json, in progression order.
+export const WORLD_IDS = ['valley','river','fossil','rainbow'];
 const WORLDS = ['Leafy Valley','Pebble River','Fossil Garden','Rainbow Sky Island'];
 
 export function worldForSessions(sessions) {
@@ -67,26 +69,26 @@ export function updateDifficulty(state,key,result){
 }
 export function isLockedToday(storage,now){return isLocked(loadState(storage),isoDateLocal(now))}
 const sleep=(ms)=>new Promise(resolve=>setTimeout(resolve,Math.max(0,ms)));
-function robotBox(state,className,pose='idle'){const box=el('div',className);box.innerHTML=renderRobot(armorForLevel(levelForXp(state.xp)),pose);return box}
+function robotBox(state,className,event){const box=el('div',className);box.innerHTML=renderRobot(armorForLevel(levelForXp(state.xp)),event);return box}
 function showLocked(container,state,announce,storage,onChange){
  const screen=el('div','screen locked'),kicker=el('div','completion-kicker','✦  ADVENTURE COMPLETE  ✦');
- const robot=robotBox(state,'robot-big wave','wave'),title=el('h1','title','You did it, little explorer!');
+ const robot=robotBox(state,'robot-big wave','done'),title=el('h1','title','You did it, little explorer!');
  if(storage){attachParentAccess(robot,container,storage,onChange);attachParentAccess(title,container,storage,onChange)}
  screen.append(kicker,robot,title,el('div','locked-stars','★ '+state.stars),el('p','locked-hint','You discovered something wonderful today. Rest now, little explorer. There’s another adventure waiting tomorrow!'));
  container.innerHTML='';container.append(screen);if(announce)say('You did it! You are a wonderful explorer. See you tomorrow!');
 }
 async function showLevelUp(container,state,ms){
- const screen=el('div','screen levelup');screen.append(el('div','completion-kicker','✦  NEW DISCOVERY  ✦'),el('h1','title','A new explorer outfit!'),robotBox(state,'robot-big pop','celebrate'),el('p','locked-hint','Dino has a new explorer look. Wonderful discoveries take little steps.'));
+ const screen=el('div','screen levelup');screen.append(el('div','completion-kicker','✦  NEW DISCOVERY  ✦'),el('h1','title','A new explorer outfit!'),robotBox(state,'robot-big pop','levelup'),el('p','locked-hint','Dino has a new explorer look. Wonderful discoveries take little steps.'));
  container.innerHTML='';container.append(screen);say('A new explorer outfit!');await sleep(ms);
 }
 async function showDanceBreak(container,state,ms){
  if(ms<=0)return;const screen=el('div','screen dance-break');
- screen.append(el('div','completion-kicker','✦  LITTLE BODY BREAK  ✦'),el('h1','title','Wiggle with Dino!'),robotBox(state,'dance-dino','wave'));
+ screen.append(el('div','completion-kicker','✦  LITTLE BODY BREAK  ✦'),el('h1','title','Wiggle with Dino!'),robotBox(state,'dance-dino','travel'));
  const cue=el('p','dance-cue','');screen.append(cue);container.innerHTML='';container.append(screen);
  const steps=[['Stretch up high','Stretch up high!'],['Wiggle side to side','Wiggle side to side!'],['Clap your hands softly','Clap your hands softly!'],['Take a little bow','Take a little bow!']];
  for(const [text,voice] of steps){cue.textContent=text;say(voice);await sleep(ms/steps.length)}
 }
-async function showCalm(container,ms){const screen=el('div','screen calm'),orb=el('div','calm-orb');orb.setAttribute('aria-hidden','true');screen.append(orb,el('p','calm-text','Take a gentle breath... in and out.'));container.innerHTML='';container.append(screen);await sleep(ms)}
+async function showCalm(container,state,ms){const screen=el('div','screen calm'),orb=el('div','calm-orb');orb.setAttribute('aria-hidden','true');screen.append(orb,robotBox(state,'robot-small','waiting'),el('p','calm-text','Take a gentle breath... in and out.'));container.innerHTML='';container.append(screen);await sleep(ms)}
 function playActivity(container,game,level,watchdogMs,armor){
  return new Promise((resolve,reject)=>{let settled=false,handle=null;
  const settle=result=>{if(settled)return;settled=true;clearTimeout(timer);resolve(result)};
@@ -120,7 +122,7 @@ export function runSession(container,storage,now,options={}){
   state={...completeSession(state,date),todayProgress:null};saveState(storage,state);
   enqueue(storage,{type:'session_done',at:new Date().toISOString(),data:{xp:state.xp,stars:state.stars,level:levelForXp(state.xp),streak:state.streak}});
   if(levelForXp(state.xp)>levelBefore)await showLevelUp(container,state,levelUpMs);
-  await showCalm(container,calmMs);showLocked(container,state,true,storage,options.onChange);
+  await showCalm(container,state,calmMs);showLocked(container,state,true,storage,options.onChange);
  })().catch(()=>lockedFallback(container,state,storage,options.onChange))
  .finally(()=>{running=false;if(typeof options.onDone==='function')options.onDone()});
 }

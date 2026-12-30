@@ -1,8 +1,9 @@
-const ARMORS=['training','gold','night','space','knight','badge'];
-const POSES=['idle','walk','jump','roar','celebrate','think','wave','run'];
+import { renderSprite } from './sprite.js';
 
-export function renderRobot(armor,pose='idle') {
+const ARMORS=['training','gold','night','space','knight','badge'];
+
+// data-armor marks the earned outfit; the atlas has no outfit artwork yet.
+export function renderRobot(armor,event='waiting') {
  const outfit=ARMORS.includes(armor)?armor:'training';
- const action=POSES.includes(pose)?pose:'idle';
- return `<div class="dino-avatar" data-armor="${outfit}" data-pose="${action}" role="img" aria-label="Dino the friendly explorer"></div>`;
+ return `<div class="dino-avatar" data-armor="${outfit}">${renderSprite(event)}</div>`;
 }

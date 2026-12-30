@@ -1,8 +1,8 @@
 # Dino Adventurer — visual and audio assets
 
-This repository contains the game foundation and CC0 audio assets. The companion visual/voice binary pack has been prepared in the ChatGPT working session, but **the WebP and Cassidy MP3 binaries are not yet committed to this branch**. Do not infer that a listed target exists until it appears in the Git tree.
+The Dino atlas, the four world backgrounds and the Cassidy greeting are committed, used by the app and precached by `sw.js`. Not in the repository: `voice-script-next-batch.txt` (the main fixed lines the app speaks are listed as `pending` in `voice-manifest.json`).
 
-## Intended import layout
+## Layout
 
 ```
 assets/
@@ -18,14 +18,13 @@ assets/
   voice/
     dino-greeting-cassidy.mp3
     voice-manifest.json
-    voice-script-next-batch.txt
 docs/
   DINO-ASSET-CREDITS.md
   DINO-CLAUDE-HANDOFF.md
   DINO-CLAUDE-PROMPT.md
 ```
 
-The ZIP supplied in the ChatGPT conversation contains the visual pack. Extract it at the repository root so the paths above are preserved. The approved Cassidy greeting is a generated/user-approved asset, **not CC0**. The Dino artwork and world scenes are custom assets based on the user's mascot reference, not CC0. Kenney sound effects and the Forest Frolic background loop have their own licence/provenance notices in `assets/audio/`.
+The approved Cassidy greeting is a generated/user-approved asset, **not CC0**. The Dino artwork and world scenes are custom assets based on the user's mascot reference, not CC0. Kenney sound effects and the Forest Frolic background loop have their own licence/provenance notices in `assets/audio/`.
 
 ## Integration rules
 

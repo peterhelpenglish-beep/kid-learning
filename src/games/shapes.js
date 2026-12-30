@@ -28,10 +28,11 @@ export function play(container,level,onDone,armor='training') {
  container.innerHTML='';
  const root=el('div','game shape-game'),bar=createStarBar(ROUNDS),stage=el('div','game-stage shape-stage');
  const prompt=el('div','cp-prompt'),choices=el('div','shape-choices'),field=el('div','shape-field');
- dino=el('div','shape-dino');dino.innerHTML=renderRobot(armor);
+ dino=el('div','shape-dino');
  stage.append(prompt,choices,field,dino);root.append(bar.bar,stage);container.append(root);
  function startRound() {
   const data=makeRound(tracker.level(),Math.random);busy=false;remaining=data.targetCount;
+  dino.innerHTML=renderRobot(armor,'question');
   field.innerHTML='';choices.innerHTML='';
   prompt.textContent=`Find all the ${data.target.label.toLowerCase()}!`;
   say(`Can you find all the ${data.target.label.toLowerCase()}?`);
@@ -45,7 +46,7 @@ export function play(container,level,onDone,armor='training') {
      say(remaining===0?'You found them all!':'You found one!');
      if(remaining===0){
       busy=true;tracker.record(true);stars++;correct++;round++;bar.fill(stars);chime();showStarBurst(stage);
-      dino.innerHTML=renderRobot(armor,'celebrate');
+      dino.innerHTML=renderRobot(armor,'correct');
       life.later(()=>round>=ROUNDS?finish():startRound(),900);
      }
     } else {

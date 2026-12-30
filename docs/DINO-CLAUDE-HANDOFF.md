@@ -6,7 +6,7 @@ Work on branch `feature/dino-adventurer-m2-game-experience`. PR #3 targets `main
 - The 10-game foundation, daily three-activity rotation and four-world progression are on the branch.
 - Kenney CC0 UI/reward sounds and the CC0 Forest Frolic Loop are committed.
 - Latest previously recorded CI run passed 155 tests. Re-run CI after each new change.
-- Visual/voice binary files are **not yet committed**. Their expected import paths are in `assets/ASSET-PACK-README.md`.
+- Visual/voice binary files are committed and integrated; see `assets/ASSET-PACK-README.md`.
 - Manual iPad Safari / installed PWA validation remains outstanding.
 
 ## Asset import

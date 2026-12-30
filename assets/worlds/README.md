@@ -1,3 +1,5 @@
 # World backgrounds
 
-Expected files: Leafy Valley, Pebble River, Fossil Garden and Rainbow Sky Island. The four optimized WebP background binaries are in the companion asset pack, not yet in this Git branch. These should be used as scene backdrops, with foreground game controls kept as independent UI elements.
+Leafy Valley, Pebble River, Fossil Garden and Rainbow Sky Island are committed (320×213 WebP each). `world-manifest.json` maps the world ids used in the code to files; `styles-m2.css` shows them behind the matching scenes, with game controls as independent UI elements.
+
+The images are low resolution and look soft when they fill an iPad screen. A larger export under the same file names needs no code change.

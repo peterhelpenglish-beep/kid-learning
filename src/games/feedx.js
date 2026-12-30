@@ -56,7 +56,6 @@ export function play(container, level, onDone, armor = 'training') {
   const bar = createStarBar(ROUNDS);
   const prompt = el('div', 'fx-prompt');
   const robot = el('div', 'fx-robot');
-  robot.innerHTML = renderRobot(armor);
   const tray = el('div', 'fx-tray');
   stage.append(prompt, robot);
   root.append(bar.bar, stage, tray);
@@ -75,6 +74,7 @@ export function play(container, level, onDone, armor = 'training') {
     if (b > 0) cellRow.append(el('span', 'fx-plus', '+'), cells(b, 'b'));
     prompt.append(sum, cellRow);
     tray.innerHTML = '';
+    robot.innerHTML = renderRobot(armor, 'question');
     tokens = [];
     life.say(b > 0 ? `Feed Dino ${numberWord(a)} plus ${numberWord(b)}` : `Feed Dino ${numberWord(a)}`);
 
@@ -116,6 +116,7 @@ export function play(container, level, onDone, armor = 'training') {
     tracker.record(firstTry);
     bar.fill(stars);
     chime();
+    robot.innerHTML = renderRobot(armor, 'correct');
     showStarBurst(stage);
     robot.classList.add('happy');
     round += 1;

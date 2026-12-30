@@ -22,11 +22,11 @@ export function play(container,level,onDone,armor='training') {
  const prompt=el('div','cp-prompt','Find the matching pairs!');
  const status=el('p','memory-status','Look carefully. Remember the pictures!');
  const board=el('div','memory-board'),dino=el('div','memory-dino');
- dino.innerHTML=renderRobot(armor,'think');
  stage.append(prompt,status,board,dino);root.append(bar.bar,stage);container.append(root);
 
  function startRound() {
   cards=makeCards(tracker.level(),Math.random);firstTap=null;busy=false;pairsFound=0;pairsInBoard=cards.length/2;
+  dino.innerHTML=renderRobot(armor,'puzzle');
   board.innerHTML='';board.dataset.pairs=String(pairsInBoard);
   status.textContent=`Find ${pairsInBoard} matching pairs.`;
   cards.forEach(card=>{
@@ -46,7 +46,7 @@ export function play(container,level,onDone,armor='training') {
    status.textContent=pairsFound===pairsInBoard?'You found every pair! ✨':`Great match! ${pairsFound} of ${pairsInBoard} pairs.`;
    say('A match! Well done!');
    if(pairsFound===pairsInBoard){
-    tracker.record(true);stars++;round++;bar.fill(stars);chime();showStarBurst(stage);dino.innerHTML=renderRobot(armor,'celebrate');
+    tracker.record(true);stars++;round++;bar.fill(stars);chime();showStarBurst(stage);dino.innerHTML=renderRobot(armor,'correct');
     life.later(()=>round>=ROUNDS?finish():startRound(),1050);
    } else {
     life.later(()=>{busy=false;},350);

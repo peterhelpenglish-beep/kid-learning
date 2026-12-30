@@ -23,10 +23,11 @@ export function play(container,level,onDone,armor='training') {
  container.innerHTML='';
  const root=el('div','game colour-game'),bar=createStarBar(ROUNDS),stage=el('div','game-stage colour-stage');
  const prompt=el('div','cp-prompt'),swatches=el('div','colour-swatches'),field=el('div','colour-field');
- dino=el('div','colour-dino');dino.innerHTML=renderRobot(armor);
+ dino=el('div','colour-dino');
  stage.append(prompt,swatches,field,dino);root.append(bar.bar,stage);container.append(root);
  function startRound() {
   const data=makeRound(tracker.level(),Math.random);busy=false;remaining=data.targetCount;
+  dino.innerHTML=renderRobot(armor,'question');
   field.innerHTML='';swatches.innerHTML='';
   prompt.textContent=`Find all the ${data.target.name} things!`;say(`Find the ${data.target.name} things!`);
   data.choices.forEach(c=>{const s=el('span','colour-swatch');s.style.background=c.hex;s.setAttribute('aria-label',c.name);swatches.append(s);});
@@ -39,7 +40,7 @@ export function play(container,level,onDone,armor='training') {
      say(remaining===0?'You found every colour!':'Yes, that is '+p.name+'.');
      if(remaining===0) {
       busy=true;tracker.record(true);stars++;correct++;round++;bar.fill(stars);chime();showStarBurst(stage);
-      dino.innerHTML=renderRobot(armor,'celebrate');
+      dino.innerHTML=renderRobot(armor,'correct');
       life.later(()=>round>=ROUNDS?finish():startRound(),950);
      }
     } else {

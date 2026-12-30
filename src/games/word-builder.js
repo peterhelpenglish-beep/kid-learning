@@ -20,13 +20,13 @@ export function play(container,level,onDone,armor='training'){
  let round=0,stars=0,correct=0,busy=false,selected=[];
  container.innerHTML='';
  const root=el('div','game word-game'),bar=createStarBar(ROUNDS),stage=el('div','game-stage word-stage');
- const prompt=el('div','cp-prompt','Build the little word!'),picture=el('div','word-picture'),slots=el('div','word-slots'),tiles=el('div','word-tiles'),dino=el('div','word-dino');dino.innerHTML=renderRobot(armor);
+ const prompt=el('div','cp-prompt','Build the little word!'),picture=el('div','word-picture'),slots=el('div','word-slots'),tiles=el('div','word-tiles'),dino=el('div','word-dino');
  const reset=el('button','btn-small word-reset','↶ Clear letters');
  const check=el('button','btn-small word-check','Check my word');
  stage.append(prompt,picture,slots,tiles,reset,check,dino);root.append(bar.bar,stage);container.append(root);
  let current=null;
  function startRound(){
-  current=makeRound(tracker.level(),Math.random);selected=[];busy=false;
+  current=makeRound(tracker.level(),Math.random);selected=[];busy=false;dino.innerHTML=renderRobot(armor,'puzzle');
   slots.innerHTML='';tiles.innerHTML='';picture.textContent=current.item.icon;
   prompt.textContent='Put the letters in order.';
   for(let i=0;i<current.item.word.length;i++){const s=el('div','word-slot','_');s.dataset.index=String(i);slots.append(s)}
@@ -47,7 +47,7 @@ export function play(container,level,onDone,armor='training'){
    if(busy||selected.length!==current.item.word.length)return;
    const guess=selected.map(x=>x.letter).join('');
    busy=true;
-   if(guess===current.item.word){stars++;correct++;tracker.record(true);selected.forEach(x=>x.slot.classList.add('correct'));bar.fill(stars);chime();showStarBurst(stage);say('You spelled '+current.item.word+'. Great job!');
+   if(guess===current.item.word){stars++;correct++;tracker.record(true);selected.forEach(x=>x.slot.classList.add('correct'));bar.fill(stars);chime();dino.innerHTML=renderRobot(armor,'correct');showStarBurst(stage);say('You spelled '+current.item.word+'. Great job!');
     round++;life.later(()=>round>=ROUNDS?finish():startRound(),1000);
    }else{tracker.record(false);say('Almost! Try a different order.');life.later(()=>{selected.forEach(x=>{x.slot.textContent='_';x.slot.classList.remove('filled');x.button.disabled=false});selected=[];busy=false},850)}
   };
