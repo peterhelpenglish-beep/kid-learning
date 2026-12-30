@@ -13,7 +13,7 @@ export function layout(n) {
   return Array.from({ length: Math.max(0, n) }, (_, i) => [Math.floor(i / ROW_SIZE), i % ROW_SIZE]);
 }
 
-export function renderStack(n, { onCube, numeral = true } = {}) {
+export function renderStack(n, { onCube, numeral = true, glyph } = {}) {
   const colour = blockColour(n);
   const rows = Math.max(1, Math.ceil(n / ROW_SIZE));
   const stack = el('div', 'block-stack');
@@ -33,6 +33,7 @@ export function renderStack(n, { onCube, numeral = true } = {}) {
       cube.addEventListener('click', () => onCube(index, cube));
     }
     cube.style.background = colour;
+    if (glyph) cube.textContent = glyph;
     cube.style.gridRow = String(rows - row);
     cube.style.gridColumn = String(col + 1);
     grid.append(cube);

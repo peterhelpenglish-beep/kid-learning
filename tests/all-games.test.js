@@ -25,6 +25,14 @@ afterEach(() => {
 const one = (root, cls) => findAll(root, cls)[0];
 const tap = (node, type = 'click') => { node.fire(type); mock.timers.tick(400); };
 
+// Joins the two stacks, or taps the blocks Dino eats, unless that was already done.
+function wordInteract(c) {
+  if (one(c, 'wp-token')) return;
+  if (one(c, 'wp-join')) { tap(one(c, 'wp-join')); return; }
+  const take = Number(/Tap (\d+)/.exec(one(c, 'cp-prompt').textContent)[1]);
+  findAll(c, 'block').slice(0, take).forEach((b) => tap(b));
+}
+
 // Plays one correct round of whichever game each solver is for.
 const solve = {
   countpop: ['countpop', (c) => {
@@ -90,6 +98,11 @@ const solve = {
     const take = Number(/Take away (\d+)/.exec(one(c, 'cp-prompt').textContent)[1]);
     findAll(c, 'block').slice(0, take).forEach((b) => tap(b));
   }],
+  wordProblem: ['word-problem', (c) => {
+    wordInteract(c);
+    const answer = Number(findAll(c, 'block-stack')[0].dataset.count);
+    tap(findAll(c, 'wp-token').find((t) => Number(t.dataset.value) === answer));
+  }],
   moreLess: ['more-less', (c) => {
     const towers = findAll(c, 'mm-tower');
     const counts = towers.map((t) => Number(findAll(t, 'block-stack')[0].dataset.count));
@@ -140,6 +153,11 @@ const stumble = {
   wordBuilder: (c) => {
     const first = WORDS[one(c, 'word-picture').textContent][0];
     tap(findAll(c, 'word-tile').find((b) => b.textContent !== first));
+  },
+  wordProblem: (c) => {
+    wordInteract(c);
+    const answer = Number(findAll(c, 'block-stack')[0].dataset.count);
+    tap(findAll(c, 'wp-token').find((t) => Number(t.dataset.value) !== answer));
   },
   moreLess: (c) => {
     const towers = findAll(c, 'mm-tower');

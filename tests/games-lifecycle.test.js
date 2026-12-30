@@ -5,6 +5,7 @@ import * as feedx from '../src/games/feedx.js';
 import * as takeAway from '../src/games/take-away.js';
 import * as moreLess from '../src/games/more-less.js';
 import * as numberTrain from '../src/games/number-train.js';
+import * as wordProblem from '../src/games/word-problem.js';
 import { createLifecycle } from '../src/games/common.js';
 import { installFakeDom, findAll, makeContainer } from './helpers/fake-dom.js';
 
@@ -344,4 +345,96 @@ test('Number Train finishes once with every star, and nothing fires after it', (
   }
   mock.timers.tick(10000);
   assert.deepEqual(results, [{ correct: 6, total: 6, stars: 6 }]);
+});
+
+const wpTokens = (container) => findAll(container, 'wp-token');
+const wpAnswer = (container) => Number(findAll(container, 'block-stack')[0].dataset.count);
+const wpPick = (container, right) => wpTokens(container).find((t) => (Number(t.dataset.value) === wpAnswer(container)) === right);
+
+function wpRound(container, { stumble = false } = {}) {
+  const join = findAll(container, 'wp-join')[0];
+  if (join) tapNode(join);
+  else {
+    const take = Number(/Tap (\d+)/.exec(findAll(container, 'cp-prompt')[0].textContent)[1]);
+    findAll(container, 'block').slice(0, take).forEach(tapNode);
+  }
+  if (stumble) tapNode(wpPick(container, false));
+  tapNode(wpPick(container, true));
+  mock.timers.tick(1600);
+}
+
+test('Dino Stories speaks the exact printed story, joins the stacks with a count aloud, then asks for the total', () => {
+  const container = makeContainer();
+  wordProblem.play(container, 1, () => {});
+  const story = findAll(container, 'cp-prompt')[0].textContent;
+  assert.equal(spoken[spoken.length - 1], story);
+  const stacks = findAll(container, 'block-stack');
+  assert.equal(stacks.length, 2);
+  const [a, b] = stacks.map((s) => Number(s.dataset.count));
+  assert.equal(findAll(container, 'wp-token').length, 0, 'no tokens before the stacks are joined');
+  tapNode(findAll(container, 'wp-join')[0]);
+  assert.equal(findAll(container, 'block-stack').length, 1);
+  assert.equal(wpAnswer(container), a + b);
+  const words = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+  assert.ok(spoken.includes(words.slice(1, a + b + 1).join(', ')));
+  assert.equal(findAll(container, 'wp-join').length, 0);
+  assert.equal(wpTokens(container).length, 3);
+  mock.timers.tick(6000);
+  assert.equal(spoken[spoken.length - 1], findAll(container, 'cp-prompt')[0].textContent);
+});
+
+test('Dino Stories subtract: tapped blocks are eaten with a running count, then the left-over stack is counted', () => {
+  const container = makeContainer();
+  wordProblem.play(container, 4, () => {});
+  assert.equal(findAll(container, 'wp-join').length, 0);
+  const prompt = findAll(container, 'cp-prompt')[0].textContent;
+  const take = Number(/Tap (\d+)/.exec(prompt)[1]);
+  const start = Number(findAll(container, 'block-stack')[0].dataset.count);
+  findAll(container, 'block').slice(0, take).forEach((b, i) => {
+    assert.equal(wpTokens(container).length, 0);
+    tapNode(b);
+    if (i + 1 < take) assert.equal(spoken[spoken.length - 1], ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'][i + 1]);
+  });
+  assert.equal(wpAnswer(container), start - take);
+  assert.equal(findAll(container, 'block').length, start - take);
+  assert.equal(wpTokens(container).length, 3);
+});
+
+test('Dino Stories: a wrong token never fails, two misses highlight the right token, and the round is not first-try', () => {
+  const container = makeContainer();
+  const results = [];
+  const handle = wordProblem.play(container, 1, (r) => results.push(r));
+  tapNode(findAll(container, 'wp-join')[0]);
+  tapNode(wpPick(container, false));
+  assert.equal(findAll(container, 'hint').length, 0);
+  const wrong = wpTokens(container).filter((t) => Number(t.dataset.value) !== wpAnswer(container));
+  tapNode(wrong[1]);
+  assert.ok(wpPick(container, true).classList.contains('hint'));
+  tapNode(wpPick(container, true));
+  assert.equal(handle.stop().stars, 1);
+  mock.timers.tick(5000);
+  assert.equal(results.length, 0);
+});
+
+test('Dino Stories finishes once with first-try rounds counted, then nothing fires', () => {
+  const container = makeContainer();
+  const results = [];
+  wordProblem.play(container, 6, (r) => results.push(r));
+  wpRound(container, { stumble: true });
+  for (let i = 1; i < 6; i += 1) wpRound(container);
+  mock.timers.tick(10000);
+  assert.deepEqual(results, [{ correct: 5, total: 6, stars: 6 }]);
+});
+
+test('Dino Stories stop() prevents the next round, onDone and speech', () => {
+  const container = makeContainer();
+  let done = 0;
+  const handle = wordProblem.play(container, 1, () => { done += 1; });
+  tapNode(findAll(container, 'wp-join')[0]);
+  tapNode(wpPick(container, true));
+  const spokenBefore = spoken.length;
+  assert.deepEqual(handle.stop(), { correct: 1, total: 1, stars: 1 });
+  mock.timers.tick(5000);
+  assert.equal(done, 0);
+  assert.equal(spoken.length, spokenBefore);
 });

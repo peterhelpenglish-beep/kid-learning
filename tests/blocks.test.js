@@ -58,3 +58,10 @@ test('countAloud speaks the running number, or the whole run from a start', () =
   countAloud(5, (t) => said.push(t), 3);
   assert.deepEqual(said, ['three', 'three, four, five']);
 });
+
+test('renderStack can print a glyph (for example an emoji) on every cube', () => {
+  const stack = renderStack(3, { glyph: '🍎' });
+  const cubes = findAll(stack, 'block');
+  assert.equal(cubes.length, 3);
+  cubes.forEach((c) => assert.equal(c.textContent, '🍎'));
+});

@@ -28,7 +28,7 @@ test('each world has a distinct set of learning activity types',()=>{
  assert.equal(planSession({sessions:0})[0],'countpop');
  assert.equal(planSession({sessions:15})[0],'countpop');
  assert.equal(planSession({sessions:30})[0],'memory');
- assert.equal(planSession({sessions:45})[0],'letters');
+ assert.equal(planSession({sessions:45})[0],'wordBuilder');
 });
 
 test('isLocked is true only when lastSessionDate equals today',()=>{
