@@ -4,6 +4,10 @@ export function setMuted(value) {
   muted = Boolean(value);
 }
 
+export function isMuted() {
+  return muted;
+}
+
 export function unlockAudio() {
   const synth = globalThis.speechSynthesis;
   const Utter = globalThis.SpeechSynthesisUtterance;

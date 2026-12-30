@@ -1,0 +1,177 @@
+import { createTracker } from '../difficulty.js';
+import { say } from '../speech.js';
+import { renderRobot } from '../robot.js';
+import {
+  ROUNDS, numberWord, randInt, createTapLock, el, createStarBar, chime, showStarBurst,
+} from './common.js';
+
+const DRAG_START_PX = 12;
+
+export function makeRound(level, rng) {
+  const maxSum = level >= 6 ? 10 : Math.min(10, 3 + level);
+  const maxB = level >= 6 ? maxSum - 1 : level - 1;
+  const b = randInt(rng, 0, maxB);
+  const a = randInt(rng, 1, maxSum - b);
+  return { a, b, answer: a + b };
+}
+
+export function makeChoices(answer, rng) {
+  const pool = [];
+  for (let n = Math.max(1, answer - 2); n <= Math.min(10, answer + 2); n += 1) {
+    if (n !== answer) pool.push(n);
+  }
+  const picked = [];
+  while (picked.length < 2) picked.push(pool.splice(randInt(rng, 0, pool.length - 1), 1)[0]);
+  const choices = [answer, ...picked];
+  for (let i = choices.length - 1; i > 0; i -= 1) {
+    const j = randInt(rng, 0, i);
+    [choices[i], choices[j]] = [choices[j], choices[i]];
+  }
+  return choices;
+}
+
+function cells(count, className) {
+  const group = el('div', `cell-group ${className}`);
+  for (let i = 0; i < count; i += 1) group.append(el('span', 'cell'));
+  return group;
+}
+
+export function play(container, level, onDone) {
+  const tracker = createTracker(level, 1, 10);
+  const tryTap = createTapLock();
+  let round = 0;
+  let stars = 0;
+  let correct = 0;
+  let finished = false;
+
+  container.innerHTML = '';
+  const root = el('div', 'game feedx');
+  const stage = el('div', 'game-stage');
+  const bar = createStarBar(ROUNDS);
+  const prompt = el('div', 'fx-prompt');
+  const robot = el('div', 'fx-robot');
+  robot.innerHTML = renderRobot('training');
+  const tray = el('div', 'fx-tray');
+  stage.append(prompt, robot);
+  root.append(bar.bar, stage, tray);
+  container.append(root);
+
+  function startRound() {
+    const { a, b, answer } = makeRound(tracker.level(), Math.random);
+    const choices = makeChoices(answer, Math.random);
+    let wrong = 0;
+    let done = false;
+
+    prompt.innerHTML = '';
+    const sum = el('div', 'fx-sum', b > 0 ? `${a} + ${b}` : String(a));
+    const cellRow = el('div', 'fx-cells');
+    cellRow.append(cells(a, 'a'));
+    if (b > 0) cellRow.append(el('span', 'fx-plus', '+'), cells(b, 'b'));
+    prompt.append(sum, cellRow);
+    tray.innerHTML = '';
+    say(b > 0 ? `Feed X ${numberWord(a)} plus ${numberWord(b)}` : `Feed X ${numberWord(a)}`);
+
+    function submit(token, value) {
+      if (done || !tryTap()) return;
+      if (value === answer) {
+        done = true;
+        token.classList.add('eaten');
+        say(b > 0 ? `${numberWord(a)} plus ${numberWord(b)} is ${numberWord(answer)}. Yum!` : `${numberWord(answer)}. Yum!`);
+        endRound(wrong === 0);
+        return;
+      }
+      wrong += 1;
+      token.classList.add('tried');
+      say('Try again!');
+      if (wrong >= 2) {
+        tray.querySelectorAll('.token').forEach((t) => {
+          t.classList.toggle('hint', Number(t.dataset.value) === answer);
+        });
+      }
+    }
+
+    choices.forEach((value) => {
+      const token = el('button', 'token', String(value));
+      token.type = 'button';
+      token.dataset.value = String(value);
+      attachDrag(token, robot, () => submit(token, value));
+      tray.append(token);
+    });
+  }
+
+  function endRound(firstTry) {
+    stars += 1;
+    if (firstTry) correct += 1;
+    tracker.record(firstTry);
+    bar.fill(stars);
+    chime();
+    showStarBurst(stage);
+    robot.classList.add('happy');
+    round += 1;
+    setTimeout(() => {
+      robot.classList.remove('happy');
+      next();
+    }, 1500);
+  }
+
+  function next() {
+    if (finished) return;
+    if (round >= ROUNDS) {
+      finished = true;
+      onDone({ correct, total: ROUNDS, stars });
+      return;
+    }
+    startRound();
+  }
+
+  startRound();
+}
+
+function attachDrag(token, target, onDrop) {
+  let startX = 0;
+  let startY = 0;
+  let activeId = null;
+  let dragging = false;
+
+  function reset() {
+    activeId = null;
+    dragging = false;
+    token.classList.remove('dragging');
+    token.style.transform = '';
+  }
+
+  token.addEventListener('pointerdown', (event) => {
+    if (activeId !== null || token.classList.contains('eaten')) return;
+    event.preventDefault();
+    activeId = event.pointerId;
+    startX = event.clientX;
+    startY = event.clientY;
+    try { token.setPointerCapture(activeId); } catch { /* ignore */ }
+  });
+
+  token.addEventListener('pointermove', (event) => {
+    if (event.pointerId !== activeId) return;
+    const dx = event.clientX - startX;
+    const dy = event.clientY - startY;
+    if (!dragging && Math.hypot(dx, dy) < DRAG_START_PX) return;
+    dragging = true;
+    token.classList.add('dragging');
+    token.style.transform = `translate(${dx}px, ${dy}px) scale(1.1)`;
+  });
+
+  token.addEventListener('pointerup', (event) => {
+    if (event.pointerId !== activeId) return;
+    let hit = !dragging;
+    if (dragging) {
+      const r = target.getBoundingClientRect();
+      hit = event.clientX >= r.left && event.clientX <= r.right
+        && event.clientY >= r.top && event.clientY <= r.bottom;
+    }
+    reset();
+    if (hit) onDrop();
+  });
+
+  token.addEventListener('pointercancel', (event) => {
+    if (event.pointerId === activeId) reset();
+  });
+}
