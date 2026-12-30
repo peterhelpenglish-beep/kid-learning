@@ -36,7 +36,8 @@ const SFX = {
 };
 const audioPlayers = new Map();
 
-export function playSfx(name) {
+// Returns false when the sound cannot play; onFail runs if a started playback is rejected or errors.
+export function playSfx(name, onFail) {
   if (!audioSettings.sfx || muted) return false;
   const descriptor = SFX[name];
   const AudioCtor = globalThis.Audio;
@@ -48,10 +49,15 @@ export function playSfx(name) {
       template.preload = 'auto';
       audioPlayers.set(name, template);
     }
+    if (descriptor.src.endsWith('.ogg') && typeof template.canPlayType === 'function'
+      && !template.canPlayType('audio/ogg; codecs=vorbis')) return false;
     const player = typeof template.cloneNode === 'function' ? template.cloneNode(true) : new AudioCtor(descriptor.src);
+    let failed = false;
+    const fail = () => { if (!failed) { failed = true; if (onFail) onFail(); } };
     player.volume = descriptor.volume;
+    if (typeof player.addEventListener === 'function') player.addEventListener('error', fail);
     const result = player.play();
-    if (result && typeof result.catch === 'function') result.catch(() => {});
+    if (result && typeof result.catch === 'function') result.catch(fail);
     return true;
   } catch {
     return false;

@@ -33,10 +33,9 @@ export function createStarBar(total) {
  return {bar,fill(count){pips.forEach((pip,i)=>pip.classList.toggle('on',i<count));}};
 }
 
-// Kenney CC0 jingle first; use a quiet synthesized two-note fallback where audio playback is unavailable.
-export function chime() {
+// Kenney CC0 jingle first; the quiet synthesized two-note chime covers browsers that cannot play it.
+function synthChime() {
  if(isMuted())return;
- if(playSfx('success'))return;
  try {
   const ctx=getAudioContext();if(!ctx)return;
   const t0=ctx.currentTime;
@@ -48,6 +47,11 @@ export function chime() {
    osc.connect(gain).connect(ctx.destination);osc.start(start);osc.stop(start+.45);
   });
  }catch{return;}
+}
+export function chime() {
+ if(isMuted())return;
+ if(playSfx('success',synthChime))return;
+ synthChime();
 }
 export function miss() { playSfx('wrong'); }
 
