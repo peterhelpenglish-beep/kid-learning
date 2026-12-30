@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { planSession,isLocked,isoDateLocal,nextDifficulty,GAMES } from '../src/session.js';
+import { planSession,isLocked,isoDateLocal,nextDifficulty,GAMES,GAME_INFO,missionFor } from '../src/session.js';
 
 const IDS=Object.keys(GAMES);
 
@@ -50,4 +50,13 @@ test('nextDifficulty raises on a perfect run, lowers on half or less, clamps 1..
  assert.equal(nextDifficulty(10,6,6),10);
  assert.equal(nextDifficulty(1,0,6),1);
  assert.equal(nextDifficulty(undefined,6,6),2);
+});
+
+test('every game has a mission card and the home mission follows today\'s plan',()=>{
+ assert.deepEqual(Object.keys(GAME_INFO).sort(),IDS.slice().sort());
+ for(const sessions of [0,3,16,31,47]){
+  const plan=planSession({sessions});
+  assert.deepEqual(missionFor({sessions}),plan.map(id=>GAME_INFO[id]));
+ }
+ Object.values(GAME_INFO).forEach(g=>{assert.ok(g.icon&&g.name&&g.detail)});
 });

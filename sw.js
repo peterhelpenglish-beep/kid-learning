@@ -9,7 +9,7 @@ const FILES = [
  'assets/worlds/rainbow-sky-island.webp','assets/worlds/world-manifest.json',
  'assets/voice/dino-greeting-cassidy.mp3','assets/voice/voice-manifest.json',
  'assets/audio/kenney-click2.wav','assets/audio/kenney-rollover1.wav',
- 'assets/audio/kenney-pizzicato-jingle.ogg','assets/audio/kenney-hit-jingle.ogg','assets/audio/forest-frolic-loop.ogg',
+ 'assets/audio/kenney-pizzicato-jingle.ogg','assets/audio/kenney-hit-jingle.ogg',
  'src/main.js','src/session.js','src/state.js','src/levels.js','src/difficulty.js',
  'src/speech.js','src/robot.js','src/sprite.js','src/sync.js','src/config.js','src/parent.js','src/placement.js','src/placement-ui.js',
  'src/games/common.js','src/games/countpop.js','src/games/feedx.js','src/games/memory.js','src/games/shapes.js',

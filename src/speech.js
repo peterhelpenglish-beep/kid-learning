@@ -30,7 +30,6 @@ export function isMuted() { return muted || !audioSettings.sfx; }
 const SFX = {
   tap: { src:'assets/audio/kenney-click2.wav', volume:.16 },
   hover: { src:'assets/audio/kenney-rollover1.wav', volume:.1 },
-  wrong: { src:'assets/audio/kenney-rollover1.wav', volume:.14 },
   success: { src:'assets/audio/kenney-pizzicato-jingle.ogg', volume:.24 },
   levelup: { src:'assets/audio/kenney-hit-jingle.ogg', volume:.24 },
 };

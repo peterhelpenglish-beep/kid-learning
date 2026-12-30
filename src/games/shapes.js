@@ -1,7 +1,7 @@
 import { createTracker } from '../difficulty.js';
 import { say,cancelSpeech } from '../speech.js';
 import { renderRobot } from '../robot.js';
-import { ROUNDS,randInt,createTapLock,el,createStarBar,chime,showStarBurst,createLifecycle,miss } from './common.js';
+import { ROUNDS,randInt,createTapLock,el,createStarBar,chime,showStarBurst,createLifecycle } from './common.js';
 
 const GROUPS=[
  {shape:'circle',icon:'🔴',label:'Circles'},
@@ -50,7 +50,7 @@ export function play(container,level,onDone,armor='training') {
       life.later(()=>round>=ROUNDS?finish():startRound(),900);
      }
     } else {
-     slipped=true;tracker.record(false);b.classList.add('wrong');miss();say('Try another shape.');
+     slipped=true;tracker.record(false);b.classList.add('wrong');say('Try another shape.');
      life.later(()=>b.classList.remove('wrong'),500);
     }
    });

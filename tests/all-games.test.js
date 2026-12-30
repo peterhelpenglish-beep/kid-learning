@@ -244,3 +244,25 @@ test('wordBuilder: a wrong letter keeps the placed letters, and two misses highl
   assert.equal(findAll(container, 'hint').length, 0);
   assert.equal(findAll(container, 'word-reset').length + findAll(container, 'word-check').length, 0);
 });
+
+test('a wrong answer plays no sound at all', () => {
+  const played = [];
+  globalThis.Audio = class {
+    constructor(src) { this.src = src; }
+    cloneNode() { return new globalThis.Audio(this.src); }
+    play() { played.push(this.src); return Promise.resolve(); }
+  };
+  try {
+    for (const id of ['shapes', 'colours', 'patterns']) {
+      const container = makeContainer();
+      const handle = GAMES[id].play(container, 3, () => {});
+      mock.timers.tick(400);
+      played.length = 0;
+      stumble[id](container);
+      assert.deepEqual(played, [`assets/audio/kenney-click2.wav`], `${id} plays only the tap sound`);
+      handle.stop();
+    }
+  } finally {
+    delete globalThis.Audio;
+  }
+});

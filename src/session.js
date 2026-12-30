@@ -41,6 +41,18 @@ const WORLD_GAMES = [
   ['memory','shapes','patterns','traceShapes'],
   ['letters','firstSounds','wordBuilder','patterns'],
 ];
+export const GAME_INFO = {
+  countpop: { icon: '🔢', name: 'Count & Pop', detail: 'Find and count dino eggs' },
+  feedx: { icon: '🍎', name: 'Feed Dino', detail: 'Help Dino with little sums' },
+  memory: { icon: '🃏', name: 'Memory Match', detail: 'Find the matching pairs' },
+  shapes: { icon: '🔺', name: 'Shape Hunt', detail: 'Spot the shapes' },
+  colours: { icon: '🎨', name: 'Colour Quest', detail: 'Find the colours' },
+  letters: { icon: '🔤', name: 'Letter Hunt', detail: 'Find the letter' },
+  firstSounds: { icon: '👂', name: 'First Sounds', detail: 'Hear the first sound' },
+  patterns: { icon: '🧩', name: 'Pattern Path', detail: 'What comes next?' },
+  wordBuilder: { icon: '🧱', name: 'Word Builder', detail: 'Build little words' },
+  traceShapes: { icon: '✏️', name: 'Trace Shapes', detail: 'Trace along the dots' },
+};
 // Keys of assets/worlds/world-manifest.json, in progression order.
 export const WORLD_IDS = ['valley','river','fossil','rainbow'];
 const WORLDS = ['Leafy Valley','Pebble River','Fossil Garden','Rainbow Sky Island'];
@@ -59,6 +71,7 @@ export function planSession(state) {
   const offset=(cycle*3)%games.length;
   return [games[offset],games[(offset+1)%games.length],games[(offset+2)%games.length]];
 }
+export function missionFor(state){return planSession(state).map(id=>GAME_INFO[id])}
 export function isLocked(state,isoDate){return Boolean(state&&state.lastSessionDate&&state.lastSessionDate===isoDate)}
 export { isoDateLocal };
 export function needsRefresh(renderedDate,now,busy){return !busy&&renderedDate!==isoDateLocal(now)}
@@ -80,8 +93,8 @@ function showLocked(container,state,announce,storage,onChange){
  container.innerHTML='';container.append(screen);if(announce)say('You did it! You are a wonderful explorer. See you tomorrow!');
 }
 async function showLevelUp(container,state,ms){
- const screen=el('div','screen levelup');screen.append(el('div','completion-kicker','✦  NEW DISCOVERY  ✦'),el('h1','title','A new explorer outfit!'),robotBox(state,'robot-big pop','levelup'),el('p','locked-hint','Dino has a new explorer look. Wonderful discoveries take little steps.'));
- container.innerHTML='';container.append(screen);say('A new explorer outfit!');await sleep(ms);
+ const screen=el('div','screen levelup');screen.append(el('div','completion-kicker','✦  NEW DISCOVERY  ✦'),el('h1','title','You leveled up!'),robotBox(state,'robot-big pop','levelup'),el('p','locked-hint','Wonderful discoveries take little steps.'));
+ container.innerHTML='';container.append(screen);say('You leveled up!');await sleep(ms);
 }
 async function showDanceBreak(container,state,ms){
  if(ms<=0)return;const screen=el('div','screen dance-break');

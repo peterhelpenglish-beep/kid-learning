@@ -53,7 +53,6 @@ export function chime() {
  if(playSfx('success',synthChime))return;
  synthChime();
 }
-export function miss() { playSfx('wrong'); }
 
 export function createLifecycle(speak=say) {
  let finished=false;const timers=new Set();

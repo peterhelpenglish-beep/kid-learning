@@ -1,7 +1,7 @@
 import { createTracker } from '../difficulty.js';
 import { say,cancelSpeech } from '../speech.js';
 import { renderRobot } from '../robot.js';
-import { ROUNDS,randInt,createTapLock,el,createStarBar,chime,showStarBurst,createLifecycle,miss } from './common.js';
+import { ROUNDS,randInt,createTapLock,el,createStarBar,chime,showStarBurst,createLifecycle } from './common.js';
 
 const COLOURS=[
  {name:'red',hex:'#ef756c',emoji:'🔴'},{name:'blue',hex:'#66b9e9',emoji:'🔵'},
@@ -44,7 +44,7 @@ export function play(container,level,onDone,armor='training') {
       life.later(()=>round>=ROUNDS?finish():startRound(),950);
      }
     } else {
-     slipped=true;tracker.record(false);b.classList.add('wrong');miss();say('Look for '+data.target.name+'.');
+     slipped=true;tracker.record(false);b.classList.add('wrong');say('Look for '+data.target.name+'.');
      life.later(()=>b.classList.remove('wrong'),450);
     }
    });

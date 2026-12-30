@@ -1,4 +1,4 @@
-import { WORLD_IDS, runSession, isLockedToday, isoDateLocal, needsRefresh } from './session.js';
+import { WORLD_IDS, missionFor, runSession, isLockedToday, isoDateLocal, needsRefresh } from './session.js';
 import { unlockAudio, getAudioSettings, setAudioSettings, startMusic, stopMusic, playGreeting, say } from './speech.js';
 import { flush } from './sync.js';
 import { getSheetUrl, saveSheetUrl, readSheetFromHash } from './config.js';
@@ -336,12 +336,7 @@ function renderHome(app, state) {
   missionFill.style.width = `${Math.round((progressCount / 3) * 100)}%`;
   missionTrack.append(missionFill);
   const missionList = el('div', 'mission-list');
-  const missions = [
-    ['🔢', 'Count & Pop', 'Find and count dino eggs'],
-    ['🍎', 'Feed Dino', 'Help Dino with little sums'],
-    ['🦖', 'Collect stars', 'Celebrate every try'],
-  ];
-  missions.forEach(([icon, name, detail], index) => {
+  missionFor(state).forEach(({ icon, name, detail }, index) => {
     const done = index < progressCount;
     const row = el('div', `mission-item${done ? ' done' : ''}`);
     row.append(el('span', 'mission-icon', icon));
