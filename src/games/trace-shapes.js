@@ -1,40 +1,101 @@
 import { createTracker } from '../difficulty.js';
-import { say, cancelSpeech } from '../speech.js';
+import { say,cancelSpeech } from '../speech.js';
 import { renderRobot } from '../robot.js';
 import { ROUNDS,randInt,createTapLock,el,createStarBar,chime,showStarBurst,createLifecycle } from './common.js';
 
 const SHAPES=['circle','square','triangle','star'];
-export function makeRound(level,rng){
- const shape=SHAPES[randInt(rng,0,Math.min(3,1+Math.floor(level/3)))];
- const needed=randInt(rng,2,4);
- return{shape,needed,total:needed+randInt(rng,1,3)};
+const VERTICES={
+ square:[[20,20],[80,20],[80,80],[20,80]],
+ triangle:[[50,15],[85,80],[15,80]],
+ star:[[50,10],[61,39],[92,39],[67,58],[77,88],[50,70],[23,88],[33,58],[8,39],[39,39]],
+};
+function distance(a,b){return Math.hypot(a[0]-b[0],a[1]-b[1]);}
+export function makePath(shape,samples=32) {
+ if(shape==='circle')return Array.from({length:samples},(_,i)=>{
+  const angle=-Math.PI/2+(i/samples)*Math.PI*2;return[50+34*Math.cos(angle),50+34*Math.sin(angle)];
+ });
+ const vertices=VERTICES[shape]||VERTICES.square,perEdge=Math.max(2,Math.floor(samples/vertices.length)),points=[];
+ vertices.forEach((start,index)=>{
+  const end=vertices[(index+1)%vertices.length];
+  for(let i=0;i<perEdge;i++){const t=i/perEdge;points.push([start[0]+(end[0]-start[0])*t,start[1]+(end[1]-start[1])*t]);}
+ });
+ return points;
 }
-export function play(container,level,onDone,armor='training'){
+export function getTraceProgress(path,progress,x,y,tolerance=13) {
+ let best=-1,bestDistance=tolerance;
+ const limit=Math.min(path.length-1,progress+7);
+ for(let i=progress;i<=limit;i++){
+  const d=distance(path[i],[x,y]);
+  if(d<bestDistance){best=i;bestDistance=d;}
+ }
+ return best>=progress?best+1:progress;
+}
+export function makeRound(level,rng) {
+ const max=Math.min(4,1+Math.floor(level/3));
+ const shape=SHAPES[randInt(rng,0,max-1)];
+ return{shape,path:makePath(shape,36)};
+}
+
+export function play(container,level,onDone,armor='training') {
  const tracker=createTracker(level,1,10),life=createLifecycle(),lock=createTapLock();
- let round=0,stars=0,correct=0,busy=false;
+ let round=0,stars=0,correct=0,busy=false,tracing=false,progress=0,pointerId=null,current=null;
  container.innerHTML='';
  const root=el('div','game trace-game'),bar=createStarBar(ROUNDS),stage=el('div','game-stage trace-stage');
- const prompt=el('div','cp-prompt'),instruction=el('p','trace-instruction'),canvas=el('div','trace-canvas'),dino=el('div','trace-dino');dino.innerHTML=renderRobot(armor);
+ const prompt=el('div','cp-prompt'),instruction=el('p','trace-instruction');
+ const canvas=el('div','trace-canvas'),dino=el('div','trace-dino');
+ dino.innerHTML=renderRobot(armor,'think');
  stage.append(prompt,instruction,canvas,dino);root.append(bar.bar,stage);container.append(root);
- function startRound(){
-  const r=makeRound(tracker.level(),Math.random);busy=false;canvas.innerHTML='';
-  prompt.textContent='Tap the '+r.shape+'s!';
-  instruction.textContent='Tap '+r.needed+' times.';
-  const target=el('div','trace-target '+r.shape);
-  canvas.append(target);
-  let count=0;
-  target.addEventListener('click',()=>{
-   if(busy||!lock())return;
-   count++;instruction.textContent=`${count} of ${r.needed}`;
-   target.classList.add('trace-pop');life.later(()=>target.classList.remove('trace-pop'),250);
-   say(String(count));
-   if(count>=r.needed){busy=true;stars++;correct++;tracker.record(true);bar.fill(stars);chime();showStarBurst(stage);say('You found them all!');
-    round++;life.later(()=>round>=ROUNDS?finish():startRound(),900)}
-  });
-  for(let i=0;i<r.total-r.needed;i++){const dec=el('span','trace-decoration '+SHAPES[randInt(Math.random,0,3)]);canvas.append(dec)}
-  life.say('Find '+r.needed+' '+r.shape+'s.');
+
+ function updateDot(point) {
+  const dot=canvas.querySelector('.trace-dot');
+  if(dot){dot.style.left=`${point[0]}%`;dot.style.top=`${point[1]}%`;}
  }
- function finish(){life.stop();say('Fantastic shape tracing!');onDone({correct,total:ROUNDS,stars})}
+ function toPoint(event) {
+  const rect=canvas.getBoundingClientRect();
+  if(!rect.width||!rect.height)return[0,0];
+  return[(event.clientX-rect.left)/rect.width*100,(event.clientY-rect.top)/rect.height*100];
+ }
+ function completeTrace() {
+  if(busy)return;
+  busy=true;tracing=false;pointerId=null;
+  tracker.record(true);stars++;correct++;round++;bar.fill(stars);chime();showStarBurst(stage);
+  instruction.textContent='Beautiful tracing! ⭐';
+  say('You traced the '+current.shape+'! Great job!');
+  dino.innerHTML=renderRobot(armor,'celebrate');
+  life.later(()=>round>=ROUNDS?finish():startRound(),1100);
+ }
+ function startRound() {
+  current=makeRound(tracker.level(),Math.random);busy=false;tracing=false;progress=0;pointerId=null;
+  canvas.innerHTML='';
+  prompt.textContent='Trace the dotted '+current.shape+'!';
+  instruction.textContent='Start at the glowing dot and follow the path.';
+  const polyline=current.path.map(p=>p.join(',')).join(' ');
+  canvas.innerHTML=`<svg class="trace-svg" viewBox="0 0 100 100" role="img" aria-label="Dotted ${current.shape} tracing path"><polyline class="trace-guide" points="${polyline}"></polyline><circle class="trace-start" cx="${current.path[0][0]}" cy="${current.path[0][1]}" r="5"></circle></svg><span class="trace-dot" aria-hidden="true"></span>`;
+  life.say('Trace the dotted '+current.shape+'. Follow the glowing dot.');
+ }
+ canvas.addEventListener('pointerdown',event=>{
+  if(busy||tracing||!lock())return;
+  const point=toPoint(event);
+  if(distance(point,current.path[0])>16){instruction.textContent='Start at the glowing dot.';return;}
+  tracing=true;pointerId=event.pointerId;progress=1;updateDot(current.path[0]);
+  try{canvas.setPointerCapture(pointerId);}catch{}
+ });
+ canvas.addEventListener('pointermove',event=>{
+  if(!tracing||event.pointerId!==pointerId||busy)return;
+  const point=toPoint(event);
+  progress=getTraceProgress(current.path,progress,point[0],point[1],14);
+  const dotIndex=Math.min(progress,current.path.length-1);updateDot(current.path[dotIndex]);
+  instruction.textContent=`Follow the line... ${Math.round(progress/current.path.length*100)}%`;
+  if(progress>=current.path.length-1)completeTrace();
+ });
+ canvas.addEventListener('pointerup',event=>{
+  if(!tracing||event.pointerId!==pointerId)return;
+  tracing=false;pointerId=null;
+  instruction.textContent='Keep following the dotted line all the way around.';
+  try{canvas.releasePointerCapture(event.pointerId);}catch{}
+ });
+ canvas.addEventListener('pointercancel',()=>{tracing=false;pointerId=null;});
+ function finish(){life.stop();say('Fantastic tracing, little explorer!');onDone({correct,total:ROUNDS,stars});}
  startRound();
- return{stop(){life.stop();cancelSpeech();return{correct,total:round,stars}}}
+ return{stop(){life.stop();cancelSpeech();return{correct,total:round,stars};}};
 }
