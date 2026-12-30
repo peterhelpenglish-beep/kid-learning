@@ -32,7 +32,7 @@ function makeGames(calls, { failOn = -1, stars = 2 } = {}) {
 
 function run(container, storage, now, options) {
   return new Promise((resolve) => {
-    runSession(container, storage, now, { calmMs: 0, levelUpMs: 0, onDone: resolve, ...options });
+    runSession(container, storage, now, { calmMs: 0, levelUpMs: 0, danceBreakMs: 0, onDone: resolve, ...options });
   });
 }
 
