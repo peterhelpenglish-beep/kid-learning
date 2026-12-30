@@ -2,11 +2,10 @@ import { createTracker } from '../difficulty.js';
 import { cancelSpeech } from '../speech.js';
 import { renderRobot } from '../robot.js';
 import {
-  ROUNDS, numberWord, randInt, createTapLock, el, createStarBar, chime, showStarBurst, createLifecycle,
+  ROUNDS, numberWord, randInt, createTapLock, el, createStarBar, chime, showStarBurst, createLifecycle, closingDelay,
 } from './common.js';
 import { renderStack, countAloud, blockColour, NUMERAL_COLOUR } from './blocks.js';
 
-const SETTLE_MS = 1500;
 const MISSING_FROM = 5;
 
 export function maxSum(level) {
@@ -99,8 +98,9 @@ export function play(container, level, onDone, armor = 'training') {
         controls.innerHTML = '';
         if (r.b > 0) show(pair(renderStack(r.b)));
         else show(renderStack(r.answer));
-        life.say(r.b > 0 ? `${numberWord(r.a)} and ${numberWord(r.b)} make ${numberWord(r.answer)}` : `${numberWord(r.answer)}. Great job!`);
-        life.later(next, SETTLE_MS);
+        const closing = r.b > 0 ? `${numberWord(r.a)} and ${numberWord(r.b)} make ${numberWord(r.answer)}` : `${numberWord(r.answer)}. Great job!`;
+        life.say(closing);
+        life.later(next, closingDelay(closing));
         return;
       }
       misses += 1;

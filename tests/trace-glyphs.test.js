@@ -186,7 +186,7 @@ test('onDone fires exactly once with every star after six traced rounds', () => 
   const handle = glyphs.play(container, 3, (r) => results.push(r));
   for (let round = 0; round < 6; round += 1) {
     traceGlyph(container);
-    mock.timers.tick(1600);
+    mock.timers.tick(6000);
   }
   mock.timers.tick(10000);
   assert.deepEqual(results, [{ correct: 6, total: 6, stars: 6 }]);

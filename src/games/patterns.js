@@ -1,7 +1,7 @@
 import { createTracker } from '../difficulty.js';
 import { say,cancelSpeech } from '../speech.js';
 import { renderRobot } from '../robot.js';
-import { ROUNDS,randInt,createTapLock,el,createStarBar,chime,showStarBurst,createLifecycle } from './common.js';
+import { ROUNDS,randInt,createTapLock,el,createStarBar,chime,showStarBurst,createLifecycle,closingDelay } from './common.js';
 
 const PATTERNS=[
  ['🍃','🌼','🍃','🌼','🍃','🌼'],
@@ -48,7 +48,7 @@ export function play(container,level,onDone,armor='training') {
      b.classList.add('correct');sequence.querySelector('.pattern-missing').textContent=symbol;
      bar.fill(stars);chime();showStarBurst(stage);say('Yes! You found the pattern!');
      dino.innerHTML=renderRobot(armor,'correct');
-     life.later(()=>round>=ROUNDS?finish():startRound(),1050);
+     life.later(()=>round>=ROUNDS?finish():startRound(),closingDelay('Yes! You found the pattern!'));
     } else {
      slipped=true;tracker.record(false);b.classList.add('wrong');say('Watch the pattern again.');
      life.later(()=>b.classList.remove('wrong'),550);

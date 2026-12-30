@@ -2,7 +2,7 @@ import { createTracker } from '../difficulty.js';
 import { say, cancelSpeech } from '../speech.js';
 import { renderRobot } from '../robot.js';
 import {
- ROUNDS,randInt,createTapLock,el,createStarBar,chime,showStarBurst,createLifecycle,
+ ROUNDS,randInt,createTapLock,el,createStarBar,chime,showStarBurst,createLifecycle,closingDelay,
 } from './common.js';
 
 const LETTERS=[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
@@ -41,8 +41,8 @@ export function play(container,level,onDone,armor='training'){
   r.options.forEach(letter=>{
    const b=el('button','letter-tile',letter);b.type='button';b.addEventListener('click',()=>{
     if(busy||!lock())return;
-    if(letter===r.target){busy=true;stars++;if(!slipped)correct++;tracker.record(true);b.classList.add('correct');bar.fill(stars);chime();dino.innerHTML=renderRobot(armor,'correct');showStarBurst(stage);say('That is '+r.target+'. '+r.word+'!');
-     round++;life.later(()=>round>=ROUNDS?finish():startRound(),1000);
+    if(letter===r.target){busy=true;stars++;if(!slipped)correct++;tracker.record(true);b.classList.add('correct');bar.fill(stars);chime();dino.innerHTML=renderRobot(armor,'correct');showStarBurst(stage);const spoken='That is '+r.target+'. '+r.word+'!';say(spoken);
+     round++;life.later(()=>round>=ROUNDS?finish():startRound(),closingDelay(spoken));
     }else{slipped=true;misses++;tracker.record(false);b.classList.add('wrong');say('Try again. '+ask);if(misses>=2)answerTile.classList.add('hint');life.later(()=>b.classList.remove('wrong'),500)}
    });if(letter===r.target)answerTile=b;choices.append(b);
   });

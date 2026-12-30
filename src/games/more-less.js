@@ -2,11 +2,10 @@ import { createTracker } from '../difficulty.js';
 import { cancelSpeech } from '../speech.js';
 import { renderRobot } from '../robot.js';
 import {
-  ROUNDS, numberWord, randInt, createTapLock, el, createStarBar, chime, showStarBurst, createLifecycle,
+  ROUNDS, numberWord, randInt, createTapLock, el, createStarBar, chime, showStarBurst, createLifecycle, closingDelay,
 } from './common.js';
 import { renderStack } from './blocks.js';
 
-const SETTLE_MS = 1200;
 
 export const maxValue = (level) => (level <= 3 ? 6 : level <= 6 ? 8 : 10);
 export const minDiff = (level) => (level <= 2 ? 3 : level <= 5 ? 2 : 1);
@@ -74,10 +73,11 @@ export function play(container, level, onDone, armor = 'training') {
         showStarBurst(stage);
         robot.innerHTML = renderRobot(armor, 'correct');
         const [big, small] = r.a > r.b ? [r.a, r.b] : [r.b, r.a];
-        life.say(r.answer === 'same'
+        const closing = r.answer === 'same'
           ? `Same! Both have ${numberWord(r.a)}`
-          : `${numberWord(r.ask === 'more' ? big : small)} is ${r.ask} than ${numberWord(r.ask === 'more' ? small : big)}`);
-        life.later(next, SETTLE_MS);
+          : `${numberWord(r.ask === 'more' ? big : small)} is ${r.ask} than ${numberWord(r.ask === 'more' ? small : big)}`;
+        life.say(closing);
+        life.later(next, closingDelay(closing));
         return;
       }
       misses += 1;

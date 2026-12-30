@@ -2,12 +2,9 @@ import { createTracker } from '../difficulty.js';
 import { cancelSpeech } from '../speech.js';
 import { renderRobot } from '../robot.js';
 import {
-  ROUNDS, numberWord, randInt, createTapLock, el, createStarBar, chime, showStarBurst, createLifecycle,
+  ROUNDS, numberWord, randInt, createTapLock, el, createStarBar, chime, showStarBurst, createLifecycle, closingDelay,
 } from './common.js';
 import { renderStack, countAloud } from './blocks.js';
-
-// Time after the last needed block during which an extra tap still counts as a slip.
-const SETTLE_MS = 1500;
 
 export const maxStart = (level) => (level <= 3 ? 5 : Math.min(10, level + 2));
 export const maxTake = (level) => (level <= 3 ? 2 : Math.min(9, level - 1));
@@ -41,8 +38,6 @@ export function play(container, level, onDone, armor = 'training') {
   function startRound() {
     const { n, take, answer } = makeRound(tracker.level(), Math.random);
     let eaten = 0;
-    let settled = false;
-    let slipped = false;
 
     const ask = `Dino is hungry. Take away ${take}!`;
     prompt.textContent = ask;
@@ -52,13 +47,6 @@ export function play(container, level, onDone, armor = 'training') {
 
     function onCube(index, cube) {
       if (life.finished || !tryTap()) return;
-      if (settled) {
-        slipped = true;
-        cube.classList.add('bounce');
-        life.later(() => cube.classList.remove('bounce'), 500);
-        life.say(`Just ${numberWord(take)}, try again`);
-        return;
-      }
       cube.classList.add('eaten');
       cube.disabled = true;
       eaten += 1;
@@ -66,23 +54,22 @@ export function play(container, level, onDone, armor = 'training') {
         countAloud(eaten, life.say);
         return;
       }
-      settled = true;
       stars += 1;
       round += 1;
+      correct += 1;
+      tracker.record(true);
       bar.fill(stars);
       chime();
       showStarBurst(stage);
       robot.innerHTML = renderRobot(armor, 'correct');
       const sentence = `${n} take away ${take} is ${answer}`;
       equation.textContent = sentence;
-      life.say(`${numberWord(n)} take away ${numberWord(take)} is ${numberWord(answer)}`);
+      // The last block's number is spoken first so it is not cut off by the sentence.
+      const spoken = `${numberWord(eaten)}. ${numberWord(n)} take away ${numberWord(take)} is ${numberWord(answer)}`;
+      life.say(spoken);
       board.innerHTML = '';
-      board.append(renderStack(answer, { onCube }));
-      life.later(() => {
-        if (!slipped) correct += 1;
-        tracker.record(!slipped);
-        next();
-      }, SETTLE_MS);
+      board.append(renderStack(answer));
+      life.later(next, closingDelay(spoken));
     }
 
     board.innerHTML = '';

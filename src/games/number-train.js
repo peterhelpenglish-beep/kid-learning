@@ -2,11 +2,10 @@ import { createTracker } from '../difficulty.js';
 import { cancelSpeech } from '../speech.js';
 import { renderRobot } from '../robot.js';
 import {
-  ROUNDS, numberWord, randInt, createTapLock, el, createStarBar, chime, showStarBurst, createLifecycle,
+  ROUNDS, numberWord, randInt, createTapLock, el, createStarBar, chime, showStarBurst, createLifecycle, closingDelay,
 } from './common.js';
 import { renderStack, countAloud } from './blocks.js';
 
-const SETTLE_MS = 1200;
 const TRAY_LIMIT = 20;
 
 export const maxNumber = (level) => (level <= 3 ? 6 : level <= 6 ? 8 : level <= 9 ? 10 : 20);
@@ -143,8 +142,9 @@ export function play(container, level, onDone, armor = 'training') {
       showStarBurst(stage);
       robot.innerHTML = renderRobot(armor, 'correct');
       render();
-      life.say(`The train counts ${cars.map(numberWord).join(', ')}`);
-      life.later(next, SETTLE_MS);
+      const closing = `The train counts ${cars.map(numberWord).join(', ')}`;
+      life.say(closing);
+      life.later(next, closingDelay(closing));
     };
 
     render();

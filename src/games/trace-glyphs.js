@@ -1,7 +1,7 @@
 import { createTracker } from '../difficulty.js';
 import { say,cancelSpeech } from '../speech.js';
 import { renderRobot } from '../robot.js';
-import { ROUNDS,randInt,createTapLock,el,createStarBar,chime,showStarBurst,createLifecycle } from './common.js';
+import { ROUNDS,randInt,createTapLock,el,createStarBar,chime,showStarBurst,createLifecycle,closingDelay } from './common.js';
 import { getTraceProgress,pressProgress } from './trace-shapes.js';
 
 const STEP=4;
@@ -158,9 +158,9 @@ export function play(container,level,onDone,armor='training') {
   busy=true;tracing=false;pointerId=null;
   tracker.record(true);stars++;correct++;round++;bar.fill(stars);chime();showStarBurst(stage);
   instruction.textContent='Beautiful tracing! ⭐';
-  say('You traced the '+describe(current.char)+'! Great job!');
+  const spoken='You traced the '+describe(current.char)+'! Great job!';say(spoken);
   dino.innerHTML=renderRobot(armor,'correct');
-  life.later(()=>round>=ROUNDS?finish():startRound(),1100);
+  life.later(()=>round>=ROUNDS?finish():startRound(),closingDelay(spoken));
  }
  function nextStroke() {
   tracing=false;pointerId=null;strokeIndex++;progress=0;draw();

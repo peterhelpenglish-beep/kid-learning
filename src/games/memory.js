@@ -1,7 +1,7 @@
 import { createTracker } from '../difficulty.js';
 import { say, cancelSpeech } from '../speech.js';
 import { renderRobot } from '../robot.js';
-import { ROUNDS,randInt,createTapLock,el,createStarBar,chime,showStarBurst,createLifecycle } from './common.js';
+import { ROUNDS,randInt,createTapLock,el,createStarBar,chime,showStarBurst,createLifecycle,closingDelay } from './common.js';
 
 const ICONS=['🍃','🪨','🌼','🍄','🦋','🐞','🐚','⭐','🥚','🦕'];
 
@@ -47,7 +47,7 @@ export function play(container,level,onDone,armor='training') {
    say('A match! Well done!');
    if(pairsFound===pairsInBoard){
     tracker.record(true);stars++;if(!slipped)correct++;round++;bar.fill(stars);chime();showStarBurst(stage);dino.innerHTML=renderRobot(armor,'correct');
-    life.later(()=>round>=ROUNDS?finish():startRound(),1050);
+    life.later(()=>round>=ROUNDS?finish():startRound(),closingDelay('A match! Well done!'));
    } else {
     life.later(()=>{busy=false;},350);
    }

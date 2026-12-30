@@ -1,7 +1,7 @@
 import { createTracker } from '../difficulty.js';
 import { say,cancelSpeech } from '../speech.js';
 import { renderRobot } from '../robot.js';
-import { ROUNDS,randInt,createTapLock,el,createStarBar,chime,showStarBurst,createLifecycle } from './common.js';
+import { ROUNDS,randInt,createTapLock,el,createStarBar,chime,showStarBurst,createLifecycle,closingDelay } from './common.js';
 
 const GROUPS=[
  {shape:'circle',icon:'🔴',label:'Circles'},
@@ -44,11 +44,11 @@ export function play(container,level,onDone,armor='training') {
     if(busy||b.disabled||!lock())return;
     if(p.shape===data.target.shape){
      b.disabled=true;b.classList.add('found');remaining--;
-     say(remaining===0?'You found them all!':'You found one!');
+     const spoken=remaining===0?'You found them all!':'You found one!';say(spoken);
      if(remaining===0){
       busy=true;tracker.record(true);stars++;if(!slipped)correct++;round++;bar.fill(stars);chime();showStarBurst(stage);
       dino.innerHTML=renderRobot(armor,'correct');
-      life.later(()=>round>=ROUNDS?finish():startRound(),900);
+      life.later(()=>round>=ROUNDS?finish():startRound(),closingDelay(spoken));
      }
     } else {
      slipped=true;tracker.record(false);b.classList.add('wrong');say('Try another shape.');

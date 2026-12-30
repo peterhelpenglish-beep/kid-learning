@@ -31,6 +31,7 @@ function wordInteract(c) {
   if (one(c, 'wp-join')) { tap(one(c, 'wp-join')); return; }
   const take = Number(/Tap (\d+)/.exec(one(c, 'cp-prompt').textContent)[1]);
   findAll(c, 'block').slice(0, take).forEach((b) => tap(b));
+  mock.timers.tick(700);
 }
 
 // Plays one correct round of whichever game each solver is for.
@@ -186,7 +187,7 @@ const onScreen = (c) => Object.keys(solve).find((id) => one(c, solve[id][0]));
 function playThrough(container, id) {
   for (let round = 0; round < 6; round += 1) {
     solve[id][1](container);
-    mock.timers.tick(1600);
+    mock.timers.tick(6000);
   }
 }
 
@@ -267,7 +268,7 @@ Object.keys(stumble).forEach((id) => {
       for (let round = 0; round < 6; round += 1) {
         if (retry) stumble[id](container);
         solve[id][1](container);
-        mock.timers.tick(1600);
+        mock.timers.tick(6000);
       }
       return result;
     };

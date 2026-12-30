@@ -2,13 +2,12 @@ import { createTracker } from '../difficulty.js';
 import { cancelSpeech } from '../speech.js';
 import { renderRobot } from '../robot.js';
 import {
-  ROUNDS, numberWord, randInt, createTapLock, el, createStarBar, chime, showStarBurst, createLifecycle,
+  ROUNDS, numberWord, randInt, createTapLock, el, createStarBar, chime, showStarBurst, createLifecycle, closingDelay,
 } from './common.js';
 import { renderStack, countAloud } from './blocks.js';
 
 // A plain pause to look at the stack: nothing counts down on screen.
 const SHOW_MS = 1500;
-const SETTLE_MS = 1500;
 const SUBITISE_FROM = 5;
 const SUBITISE_MAX = 10;
 
@@ -63,7 +62,7 @@ export function play(container, level, onDone, armor = 'training') {
     showStarBurst(stage);
     robot.innerHTML = renderRobot(armor, 'correct');
     life.say(spoken);
-    life.later(next, SETTLE_MS);
+    life.later(next, closingDelay(spoken));
   }
 
   function buildRound(target) {

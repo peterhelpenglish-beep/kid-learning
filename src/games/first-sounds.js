@@ -2,7 +2,7 @@ import { createTracker } from '../difficulty.js';
 import { say, cancelSpeech } from '../speech.js';
 import { renderRobot } from '../robot.js';
 import { poolSize } from './letters.js';
-import { ROUNDS,randInt,createTapLock,el,createStarBar,chime,showStarBurst,createLifecycle } from './common.js';
+import { ROUNDS,randInt,createTapLock,el,createStarBar,chime,showStarBurst,createLifecycle,closingDelay } from './common.js';
 
 // X has no common first-sound picture, so Box asks for the final x sound
 const ITEMS=[['🍎','Apple','A'],['⚽','Ball','B'],['🐱','Cat','C'],['🐶','Dog','D'],['🥚','Egg','E'],['🐟','Fish','F'],['🐐','Goat','G'],['🎩','Hat','H'],['🍦','Ice cream','I'],['🧃','Juice','J'],['🪁','Kite','K'],['🦁','Lion','L'],['🌙','Moon','M'],['👃','Nose','N'],['🐙','Octopus','O'],['🐷','Pig','P'],['👸','Queen','Q'],['🌈','Rainbow','R'],['☀️','Sun','S'],['🌳','Tree','T'],['☂️','Umbrella','U'],['🚐','Van','V'],['💧','Water','W'],['📦','Box','X','ends'],['🪀','Yo-yo','Y'],['🦓','Zebra','Z']];
@@ -35,8 +35,8 @@ export function play(container,level,onDone,armor='training'){
   r.options.forEach(letter=>{
    const b=el('button','letter-tile',letter);b.type='button';b.addEventListener('click',()=>{
     if(busy||!lock())return;
-    if(letter===r.item[2]){busy=true;stars++;if(!slipped)correct++;tracker.record(true);b.classList.add('correct');bar.fill(stars);chime();dino.innerHTML=renderRobot(armor,'correct');showStarBurst(stage);say(r.item[1]+(ends?' ends with ':' starts with ')+letter+'. Great listening!');
-     round++;life.later(()=>round>=ROUNDS?finish():startRound(),1050);
+    if(letter===r.item[2]){busy=true;stars++;if(!slipped)correct++;tracker.record(true);b.classList.add('correct');bar.fill(stars);chime();dino.innerHTML=renderRobot(armor,'correct');showStarBurst(stage);const spoken=r.item[1]+(ends?' ends with ':' starts with ')+letter+'. Great listening!';say(spoken);
+     round++;life.later(()=>round>=ROUNDS?finish():startRound(),closingDelay(spoken));
     }else{slipped=true;misses++;tracker.record(false);b.classList.add('wrong');say('Try again. '+r.item[1]+'.');if(misses>=2)answerTile.classList.add('hint');life.later(()=>b.classList.remove('wrong'),600)}
    });if(letter===r.item[2])answerTile=b;choices.append(b);
   });

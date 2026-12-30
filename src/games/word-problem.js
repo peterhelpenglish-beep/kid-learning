@@ -2,11 +2,9 @@ import { createTracker } from '../difficulty.js';
 import { cancelSpeech } from '../speech.js';
 import { renderRobot } from '../robot.js';
 import {
-  ROUNDS, randInt, createTapLock, el, createStarBar, chime, showStarBurst, createLifecycle,
+  ROUNDS, randInt, createTapLock, el, createStarBar, chime, showStarBurst, createLifecycle, closingDelay,
 } from './common.js';
 import { renderStack, countAloud, blockColour, NUMERAL_COLOUR } from './blocks.js';
-
-const SETTLE_MS = 1500;
 
 export const ITEMS = [
   { emoji: '🍎', one: 'apple', many: 'apples' },
@@ -115,7 +113,7 @@ export function play(container, level, onDone, armor = 'training') {
         robot.innerHTML = renderRobot(armor, 'correct');
         equation.textContent = r.result;
         life.say(r.result);
-        life.later(next, SETTLE_MS);
+        life.later(next, closingDelay(r.result));
         return;
       }
       misses += 1;
@@ -167,8 +165,9 @@ export function play(container, level, onDone, armor = 'training') {
         cube.classList.add('eaten');
         cube.disabled = true;
         eaten += 1;
-        if (eaten < r.b) countAloud(eaten, life.say);
-        else askTotal();
+        countAloud(eaten, life.say);
+        // The last block's number is heard before the count of what is left starts.
+        if (eaten >= r.b) life.later(askTotal, 700);
       },
     }));
   }

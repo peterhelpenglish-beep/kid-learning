@@ -1,7 +1,7 @@
 import { createTracker } from '../difficulty.js';
 import { say, cancelSpeech } from '../speech.js';
 import { renderRobot } from '../robot.js';
-import { ROUNDS,randInt,createTapLock,el,createStarBar,chime,showStarBurst,createLifecycle } from './common.js';
+import { ROUNDS,randInt,createTapLock,el,createStarBar,chime,showStarBurst,createLifecycle,closingDelay } from './common.js';
 
 export const HINT_AFTER=2;
 // Three-letter CVC words, each shown with a picture and spoken aloud.
@@ -54,8 +54,8 @@ export function play(container,level,onDone,armor='training'){
  function solved(){
   busy=true;stars++;if(!slipped)correct++;tracker.record(true);
   [...slots.children].forEach(s=>s.classList.add('correct'));bar.fill(stars);chime();dino.innerHTML=renderRobot(armor,'correct');showStarBurst(stage);
-  say('You spelled '+current.item.word+'. Great job!');
-  round++;life.later(()=>round>=ROUNDS?finish():startRound(),1000);
+  const spoken='You spelled '+current.item.word+'. Great job!';say(spoken);
+  round++;life.later(()=>round>=ROUNDS?finish():startRound(),closingDelay(spoken));
  }
  function finish(){life.stop();say('You built so many words!');onDone({correct,total:ROUNDS,stars})}
  startRound();

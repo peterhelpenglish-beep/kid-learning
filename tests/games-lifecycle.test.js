@@ -6,7 +6,7 @@ import * as takeAway from '../src/games/take-away.js';
 import * as moreLess from '../src/games/more-less.js';
 import * as numberTrain from '../src/games/number-train.js';
 import * as wordProblem from '../src/games/word-problem.js';
-import { createLifecycle } from '../src/games/common.js';
+import { createLifecycle, closingDelay } from '../src/games/common.js';
 import { installFakeDom, findAll, makeContainer } from './helpers/fake-dom.js';
 
 let restore;
@@ -97,7 +97,7 @@ test('Count & Pop finishes once with all stars when played through', () => {
   countpop.play(container, 1, (r) => results.push(r));
   for (let i = 0; i < 6; i += 1) {
     buildNumber(container);
-    mock.timers.tick(1600);
+    mock.timers.tick(6000);
   }
   assert.equal(results.length, 1);
   assert.deepEqual(results[0], { correct: 6, total: 6, stars: 6 });
@@ -126,7 +126,7 @@ test('Feed X finishes once with all stars when played through', () => {
   feedx.play(container, 6, (r) => results.push(r));
   for (let i = 0; i < 6; i += 1) {
     tapAnswer(container);
-    mock.timers.tick(1600);
+    mock.timers.tick(6000);
   }
   assert.equal(results.length, 1);
   assert.deepEqual(results[0], { correct: 6, total: 6, stars: 6 });
@@ -218,7 +218,7 @@ test('Feed X never asks for a missing part below level 5; from level 5 every sec
     feedx.play(container, level, () => {});
     assert.doesNotMatch(fxPrompt(container), /\.\.\.\?/);
     tapAnswer(container);
-    mock.timers.tick(1600);
+    mock.timers.tick(6000);
     assert.doesNotMatch(fxPrompt(container), /\.\.\.\?/, 'the second round is still a join at levels below 5');
   });
   const container = makeContainer();
@@ -226,7 +226,7 @@ test('Feed X never asks for a missing part below level 5; from level 5 every sec
   for (let i = 0; i < 6; i += 1) {
     assert.equal(/^\d+ is \d+ and \.\.\.\?$/.test(fxPrompt(container)), i % 2 === 1, `round ${i}`);
     tapAnswer(container);
-    mock.timers.tick(1600);
+    mock.timers.tick(6000);
   }
 });
 
@@ -234,7 +234,7 @@ test('Feed X: a missing-part round shows the known part and a ? cover, takes the
   const container = makeContainer();
   const handle = feedx.play(container, 5, () => {});
   tapAnswer(container);
-  mock.timers.tick(1600);
+  mock.timers.tick(6000);
   const [, whole, known] = /^(\d+) is (\d+) and/.exec(fxPrompt(container)).map(Number);
   assert.deepEqual(stackCounts(container), [known]);
   assert.equal(findAll(container, 'fx-cover').length, 1);
@@ -255,7 +255,7 @@ test('Feed X: two misses on a missing-part round highlight the missing numeral',
   const container = makeContainer();
   feedx.play(container, 5, () => {});
   tapAnswer(container);
-  mock.timers.tick(1600);
+  mock.timers.tick(6000);
   const missing = feedAnswer(container);
   const wrong = findAll(container, 'fx-token').find((t) => Number(t.dataset.value) !== missing);
   wrong.fire('click');
@@ -339,7 +339,7 @@ function startSubitise() {
   const results = [];
   const handle = countpop.play(container, 6, (r) => results.push(r));
   buildNumber(container);
-  mock.timers.tick(1600);
+  mock.timers.tick(6000);
   return { container, results, handle, count: () => Number(findAll(container, 'block-stack')[0].dataset.count) };
 }
 const token = (container, value) => findAll(container, 'cp-token').find((t) => Number(t.dataset.value) === value);
@@ -412,7 +412,7 @@ test('Count & Pop never subitises below level 5', () => {
     assert.match(findAll(container, 'cp-prompt')[0].textContent, /^Let's build \d+!$/);
     assert.equal(findAll(container, 'cp-token').length, 0);
     buildNumber(container);
-    mock.timers.tick(1600);
+    mock.timers.tick(6000);
   }
 });
 
@@ -452,7 +452,7 @@ test('Take away stop() prevents the next round, onDone and speech', () => {
   const spokenBefore = spoken.length;
   const prompt = findAll(container, 'cp-prompt')[0];
   const before = prompt.textContent;
-  assert.deepEqual(handle.stop(), { correct: 0, total: 1, stars: 1 });
+  assert.deepEqual(handle.stop(), { correct: 1, total: 1, stars: 1 });
   mock.timers.tick(5000);
   assert.equal(done, 0);
   assert.equal(prompt.textContent, before);
@@ -465,30 +465,33 @@ test('Take away finishes once with every star, and nothing fires after it', () =
   takeAway.play(container, 1, (r) => results.push(r));
   for (let i = 0; i < 6; i += 1) {
     eatBlocks(container);
-    mock.timers.tick(1600);
+    mock.timers.tick(6000);
   }
   mock.timers.tick(10000);
   assert.deepEqual(results, [{ correct: 6, total: 6, stars: 6 }]);
 });
 
-test('Take away: a block tapped beyond the request returns, Dino says so, stars stay and correct drops', () => {
+test('Take away: leftover blocks are not buttons after the round is solved, tapping them changes nothing', () => {
   const container = makeContainer();
   const results = [];
   takeAway.play(container, 1, (r) => results.push(r));
   for (let i = 0; i < 6; i += 1) {
-    const take = eatBlocks(container);
-    if (i === 0) {
-      const count = findAll(container, 'block').length;
-      const extra = findAll(container, 'block')[0];
-      extra.fire('click');
-      mock.timers.tick(400);
-      assert.ok(extra.classList.contains('bounce'));
-      assert.equal(findAll(container, 'block').length, count, 'no block is lost');
-      assert.ok(spoken.includes(`Just ${['', 'one', 'two'][take]}, try again`));
-    }
-    mock.timers.tick(1600);
+    eatBlocks(container);
+    const leftovers = findAll(container, 'block');
+    assert.ok(leftovers.length >= 1 && leftovers.every((b) => b.tag === 'span'), 'display only');
+    leftovers.forEach((b) => b.fire('click'));
+    assert.ok(!spoken.some((t) => /^Just /.test(t)));
+    mock.timers.tick(6000);
   }
-  assert.deepEqual(results, [{ correct: 5, total: 6, stars: 6 }]);
+  assert.deepEqual(results, [{ correct: 6, total: 6, stars: 6 }]);
+});
+
+test('Take away speaks the last eaten block number together with the sentence', () => {
+  const container = makeContainer();
+  takeAway.play(container, 3, () => {});
+  const take = eatBlocks(container);
+  const words = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
+  assert.ok(spoken.some((t) => t.startsWith(`${words[take]}. `) && /take away .* is /.test(t)), spoken.join(' | '));
 });
 
 const tapNode = (node) => {
@@ -530,7 +533,7 @@ test('Tall Towers finishes once with first-try rounds counted, then nothing fire
   for (let i = 0; i < 6; i += 1) {
     if (i === 0) tapNode(pickTower(container, false));
     tapNode(pickTower(container, true));
-    mock.timers.tick(1600);
+    mock.timers.tick(6000);
   }
   mock.timers.tick(10000);
   assert.deepEqual(results, [{ correct: 5, total: 6, stars: 6 }]);
@@ -548,7 +551,7 @@ test('Tall Towers offers a Same button from level 8, and Same is right for equal
       assert.equal(counts[0], counts[1]);
       if (i === 0) tapNode(findAll(container, 'mm-tower')[0]);
       tapNode(findAll(container, 'mm-same')[0]);
-      mock.timers.tick(1600);
+      mock.timers.tick(6000);
     }
     assert.deepEqual(results, [{ correct: 5, total: 6, stars: 6 }]);
   } finally {
@@ -618,7 +621,7 @@ test('Number Train finishes once with every star, and nothing fires after it', (
   numberTrain.play(container, 1, (r) => results.push(r));
   for (let i = 0; i < 6; i += 1) {
     buildCar(container);
-    mock.timers.tick(1600);
+    mock.timers.tick(6000);
   }
   mock.timers.tick(10000);
   assert.deepEqual(results, [{ correct: 6, total: 6, stars: 6 }]);
@@ -634,10 +637,11 @@ function wpRound(container, { stumble = false } = {}) {
   else {
     const take = Number(/Tap (\d+)/.exec(findAll(container, 'cp-prompt')[0].textContent)[1]);
     findAll(container, 'block').slice(0, take).forEach(tapNode);
+    mock.timers.tick(700);
   }
   if (stumble) tapNode(wpPick(container, false));
   tapNode(wpPick(container, true));
-  mock.timers.tick(1600);
+  mock.timers.tick(6000);
 }
 
 test('Dino Stories speaks the exact printed story, joins the stacks with a count aloud, then asks for the total', () => {
@@ -670,8 +674,10 @@ test('Dino Stories subtract: tapped blocks are eaten with a running count, then 
   findAll(container, 'block').slice(0, take).forEach((b, i) => {
     assert.equal(wpTokens(container).length, 0);
     tapNode(b);
-    if (i + 1 < take) assert.equal(spoken[spoken.length - 1], ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'][i + 1]);
+    assert.equal(spoken[spoken.length - 1], ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'][i + 1]);
   });
+  assert.equal(wpTokens(container).length, 0, 'the last number is heard before the left-over count starts');
+  mock.timers.tick(700);
   assert.equal(wpAnswer(container), start - take);
   assert.equal(findAll(container, 'block').length, start - take);
   assert.equal(wpTokens(container).length, 3);
@@ -714,4 +720,26 @@ test('Dino Stories stop() prevents the next round, onDone and speech', () => {
   mock.timers.tick(5000);
   assert.equal(done, 0);
   assert.equal(spoken.length, spokenBefore);
+});
+
+test('the next round waits for the closing sentence to finish, by its length', () => {
+  const cases = [
+    ['Number Train', (c) => numberTrain.play(c, 6, () => {}), buildCar],
+    ['Take away', (c) => takeAway.play(c, 10, () => {}), eatBlocks],
+  ];
+  for (const [name, start, solve] of cases) {
+    spoken.length = 0;
+    const container = makeContainer();
+    const handle = start(container);
+    solve(container);
+    const closing = spoken[spoken.length - 1];
+    const delay = closingDelay(closing);
+    assert.ok(delay > 1200, `${name} sentence "${closing}" is long enough to matter`);
+    const before = spoken.length;
+    mock.timers.tick(delay - 400 - 1);
+    assert.equal(spoken.length, before, `${name} waits`);
+    mock.timers.tick(1);
+    assert.ok(spoken.length > before, `${name} moves on after the sentence`);
+    handle.stop();
+  }
 });
