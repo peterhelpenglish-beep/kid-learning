@@ -26,9 +26,8 @@
 .game .game-stage { order:1; }
 .game > .cp-robot { order:2; }
 .game > .fx-tray { order:2; }
-.feedx .token { background:linear-gradient(155deg,#fffdf0,#fff0c9 50%,#f8d88c); box-shadow:0 6px 0 #d5b36d,0 10px 18px rgba(90,84,52,.11),inset 0 2px 0 #fff; }
-.feedx .token::before {
-  content:"🍎"; position:absolute; left:5px; top:2px; font-size:18px; filter:drop-shadow(0 2px 1px rgba(70,70,40,.12));
-}
+.feedx .token { position:relative; display:flex; align-items:center; justify-content:center; background:linear-gradient(155deg,#fffdf0,#fff0c9 50%,#f8d88c); box-shadow:0 6px 0 #d5b36d,0 10px 18px rgba(90,84,52,.11),inset 0 2px 0 #fff; }
+.feedx .token-fruit { position:absolute; left:5px; top:3px; font-size:18px; filter:drop-shadow(0 2px 1px rgba(70,70,40,.12)); }
+.feedx .token-value { color:#815a28; font-size:clamp(32px,4vw,44px); font-weight:1000; text-shadow:0 2px 0 rgba(255,255,255,.8); }
 .feedx .fx-robot { filter:drop-shadow(0 10px 8px rgba(50,99,68,.16)); }
 .countpop .cp-prompt,.feedx .fx-sum { text-wrap:balance; }
