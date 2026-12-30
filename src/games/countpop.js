@@ -35,7 +35,6 @@ export function play(container, level, onDone, armor = 'training') {
   const counter = el('div', 'cp-counter');
   const field = el('div', 'cp-field');
   const robot = el('div', 'cp-robot');
-  robot.innerHTML = renderRobot(armor);
   stage.append(prompt, counter, field);
   root.append(bar.bar, stage, robot);
   container.append(root);
@@ -46,6 +45,7 @@ export function play(container, level, onDone, armor = 'training') {
     let locked = false;
     bubbles = [];
     field.innerHTML = '';
+    robot.innerHTML = renderRobot(armor, 'question');
     field.classList.toggle('dense', bubbleCount >= DENSE_FROM);
     prompt.textContent = `Pop ${target} dino eggs`;
     counter.textContent = '0';
@@ -82,6 +82,7 @@ export function play(container, level, onDone, armor = 'training') {
     tracker.record(true);
     bar.fill(stars);
     chime();
+    robot.innerHTML = renderRobot(armor, 'correct');
     showStarBurst(stage);
     bubbles.filter((b) => !b.classList.contains('popped')).forEach((b) => {
       b.disabled = true;

@@ -228,3 +228,36 @@ test('redo says the diagnosis is tomorrow when today is locked, otherwise right 
   assert.equal(redoStatus({ sessions: 1, lastSessionDate: iso }), 'Bé sẽ chơi chẩn đoán từ ngày mai');
   assert.equal(redoStatus({ sessions: 1, lastSessionDate: '2020-01-01' }), 'Bé sẽ chơi chẩn đoán lại');
 });
+
+test('levels that are not in the dropdown survive Save untouched, in both parent views', () => {
+  const s = fakeStorage();
+  s.setItem('xk.state', JSON.stringify({ difficulty: { count: 4, feed: 4 } }));
+  const host = makeContainer();
+  openParentForm(host, s, () => 0.3);
+  solveGate(host);
+  const [count, add] = findAll(host, 'pf-select');
+  assert.equal(count.value, String(PARENT_COUNT_LEVELS[0].level));
+  assert.equal(add.value, String(PARENT_ADD_LEVELS[1].level));
+  one(host, 'pf-level-save').fire('click');
+  assert.deepEqual(loadState(s).difficulty, { count: 4, feed: 4 });
+
+  const modeHost = makeContainer();
+  openParentForm(modeHost, s, () => 0.3);
+  solveGate(modeHost);
+  one(modeHost, 'pf-open-mode').fire('click');
+  one(modeHost, 'pf-level-save').fire('click');
+  assert.deepEqual(loadState(s).difficulty, { count: 4, feed: 4 });
+});
+
+test('changing a select does store the chosen level, even below the current one', () => {
+  const s = fakeStorage();
+  s.setItem('xk.state', JSON.stringify({ difficulty: { count: 4, feed: 4 } }));
+  const host = makeContainer();
+  openParentForm(host, s, () => 0.3);
+  solveGate(host);
+  const [count, add] = findAll(host, 'pf-select');
+  count.value = String(PARENT_COUNT_LEVELS[1].level);
+  add.value = String(PARENT_ADD_LEVELS[0].level);
+  one(host, 'pf-level-save').fire('click');
+  assert.deepEqual(loadState(s).difficulty, { count: PARENT_COUNT_LEVELS[1].level, feed: PARENT_ADD_LEVELS[0].level });
+});

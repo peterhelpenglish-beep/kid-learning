@@ -47,6 +47,8 @@ class FakeEl {
     this.parent = null;
   }
 
+  querySelector(selector) { return findAll(this, selector.slice(1)).find((n) => n !== this) || null; }
+
   setAttribute(k, v) { this.attrs[k] = String(v); }
 
   addEventListener(type, fn) {
@@ -58,7 +60,7 @@ class FakeEl {
     (this.listeners[type] || []).forEach((fn) => fn(event));
   }
 
-  getBoundingClientRect() { return { left: 0, right: 100, top: 0, bottom: 100 }; }
+  getBoundingClientRect() { return { left: 0, right: 100, top: 0, bottom: 100, width: 100, height: 100 }; }
 }
 
 export function installFakeDom() {

@@ -49,15 +49,23 @@ function field(className, placeholder, mode) {
   return input;
 }
 
-function levelSelect(options) {
+// Preselects the nearest option at or below the current level; an untouched select keeps the exact current level.
+function levelSelect(options, current) {
   const select = el('select', 'pf-select');
   options.forEach(({ label, level }) => {
     const option = el('option', '', label);
     option.value = String(level);
     select.append(option);
   });
-  select.value = String(options[0].level);
+  const below = options.filter(({ level }) => level <= current);
+  select.value = String((below.length ? below[below.length - 1] : options[0]).level);
+  select.initial = select.value;
+  select.current = current;
   return select;
+}
+
+function chosenLevel(select) {
+  return select.value === select.initial ? select.current : Number(select.value);
 }
 
 let current = null;
@@ -109,13 +117,11 @@ export function openParentForm(host, storage, rng = Math.random, onChange = null
       stats.append(item);
     });
 
-    const countSelect = levelSelect(PARENT_COUNT_LEVELS);
-    countSelect.value = String(state.difficulty.count);
-    const addSelect = levelSelect(PARENT_ADD_LEVELS);
-    addSelect.value = String(state.difficulty.feed);
+    const countSelect = levelSelect(PARENT_COUNT_LEVELS, state.difficulty.count);
+    const addSelect = levelSelect(PARENT_ADD_LEVELS, state.difficulty.feed);
     const status = el('div', 'pf-status pf-level-status', '');
     const saveLevels = button('pf-level-save', 'Save learning levels', () => {
-      savePlacement(storage, 'parent', { count: Number(countSelect.value), feed: Number(addSelect.value) }, isoDateLocal(new Date()));
+      savePlacement(storage, 'parent', { count: chosenLevel(countSelect), feed: chosenLevel(addSelect) }, isoDateLocal(new Date()));
       status.textContent = 'Learning levels saved.';
       overlay.remove();
       if (onChange) onChange();
@@ -142,11 +148,12 @@ export function openParentForm(host, storage, rng = Math.random, onChange = null
       const value = String(url.value).trim();
       status.textContent = isValidSheetUrl(value) && saveSheetUrl(storage, value) ? 'Đã lưu' : 'Link không hợp lệ';
     });
-    const countSelect = levelSelect(PARENT_COUNT_LEVELS);
-    const addSelect = levelSelect(PARENT_ADD_LEVELS);
+    const { difficulty } = loadState(storage);
+    const countSelect = levelSelect(PARENT_COUNT_LEVELS, difficulty.count);
+    const addSelect = levelSelect(PARENT_ADD_LEVELS, difficulty.feed);
     const levelStatus = el('div', 'pf-status pf-level-status', '');
     const saveLevels = button('pf-level-save', 'Lưu mức', () => {
-      savePlacement(storage, 'parent', { count: Number(countSelect.value), feed: Number(addSelect.value) }, isoDateLocal(new Date()));
+      savePlacement(storage, 'parent', { count: chosenLevel(countSelect), feed: chosenLevel(addSelect) }, isoDateLocal(new Date()));
       levelStatus.textContent = 'Đã lưu';
       changedPlacement();
     });

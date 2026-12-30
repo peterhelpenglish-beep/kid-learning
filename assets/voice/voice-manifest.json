@@ -1,0 +1,12 @@
+{
+  "voice": "Cassidy",
+  "lines": [
+    { "id": "greeting", "file": "dino-greeting-cassidy.mp3", "durationSeconds": 9.27, "status": "recorded" },
+    { "id": "level-up", "text": "A new explorer outfit!", "status": "pending" },
+    { "id": "break-stretch", "text": "Stretch up high!", "status": "pending" },
+    { "id": "break-wiggle", "text": "Wiggle side to side!", "status": "pending" },
+    { "id": "break-clap", "text": "Clap your hands softly!", "status": "pending" },
+    { "id": "break-bow", "text": "Take a little bow!", "status": "pending" },
+    { "id": "session-done", "text": "You did it! You are a wonderful explorer. See you tomorrow!", "status": "pending" }
+  ]
+}

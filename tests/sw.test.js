@@ -51,6 +51,20 @@ test('every file under src and icons is precached', () => {
   [...walk('src'), 'icons/icon.svg'].forEach((f) => assert.ok(files.includes(f), `${f} not precached`));
 });
 
+test('every precached asset is referenced by the app, and the unused frolic loop is not precached', () => {
+  const { ctx } = load();
+  const files = vm.runInContext('FILES', ctx);
+  const walk = (dir) => fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true }).flatMap((d) => (
+    d.isDirectory() ? walk(`${dir}/${d.name}`) : [`${dir}/${d.name}`]
+  ));
+  const sources = [...walk('src'), 'index.html', 'styles.css', 'styles-m2.css', 'manifest.webmanifest', ...walk('assets').filter((f) => f.endsWith('.json'))]
+    .map((f) => fs.readFileSync(path.join(ROOT, f), 'utf8')).join('\n');
+  files.filter((f) => f.startsWith('assets/') && !f.endsWith('.json')).forEach((f) => {
+    assert.ok(sources.includes(f) || sources.includes(path.basename(f)), `${f} is precached but never referenced`);
+  });
+  assert.ok(!files.includes('assets/audio/forest-frolic-loop.ogg'));
+});
+
 test('the cache name defaults to dev and takes the stamped build id', () => {
   assert.equal(vm.runInContext('CACHE', load().ctx), 'dino-adventurer-dev');
   const stamped = source.replace('__BUILD__', 'abc1234');
@@ -85,4 +99,27 @@ test('navigations ignore the query string, other requests do not', () => {
   respond({ method: 'GET', mode: 'cors', url: 'https://x/src/main.js' });
   assert.equal(env.matchCalls[0].opts.ignoreSearch, true);
   assert.equal(env.matchCalls[1].opts, undefined);
+});
+
+test('cached audio answers Range requests with 206, which Safari needs to play it', async () => {
+  const env = load();
+  Object.assign(env.ctx, { Response });
+  const cached = () => new Response('0123456789', { headers: { 'Content-Type': 'audio/mpeg' } });
+  env.ctx.caches.match = async () => cached();
+  const get = (range) => {
+    let out;
+    env.handlers.fetch({
+      request: { method: 'GET', url: 'https://x/a.mp3', headers: new Headers(range ? { range } : {}) },
+      respondWith: (p) => { out = p; },
+    });
+    return out;
+  };
+  const probe = await get('bytes=0-1');
+  assert.equal(probe.status, 206);
+  assert.equal(probe.headers.get('Content-Range'), 'bytes 0-1/10');
+  assert.equal(probe.headers.get('Content-Type'), 'audio/mpeg');
+  assert.equal(await probe.text(), '01');
+  assert.equal(await (await get('bytes=4-')).text(), '456789');
+  assert.equal((await get('bytes=99-')).status, 416);
+  assert.equal((await get()).status, 200);
 });
