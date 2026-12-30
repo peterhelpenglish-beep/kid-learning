@@ -86,6 +86,12 @@ test('word-builder tiles preserve the word including repeated letters',()=>{
  });
 });
 
+test('word-builder uses only three-letter words',()=>{
+ const words=new Set();
+ LEVELS.forEach(level=>{for(let seed=1;seed<=40;seed++){const r=wordBuilder.makeRound(level,seeded(seed*level));assert.equal(r.item.word.length,3);assert.match(r.item.word,/^[A-Z]{3}$/);words.add(r.item.word)}});
+ assert.ok(words.size>=10);
+});
+
 test('trace shapes generate usable closed guide paths',()=>{
  for(const shape of ['circle','square','triangle','star']){
   const path=traceShapes.makePath(shape,36);

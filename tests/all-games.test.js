@@ -8,7 +8,7 @@ import { installFakeDom, findAll, makeContainer } from './helpers/fake-dom.js';
 const NOW = new Date(2026, 11, 30, 10, 0);
 const DATE = '2026-12-30';
 const PATTERNS = ['🍃🌼🍃🌼🍃🌼', '🔴🔵🔵🔴🔵🔵', '⭐⭐🌙⭐⭐🌙', '🍎🍌🍇🍎🍌🍇', '🦕🦖🦕🦖🦕🦖', '🐚🪨🌊🐚🪨🌊'].map((p) => [...p]);
-const WORDS = { '🍎': 'APPLE', '⚽': 'BALL', '🐟': 'FISH', '🌙': 'MOON', '⭐': 'STAR', '🌳': 'TREE', '🍰': 'CAKE', '🐦': 'BIRD' };
+const WORDS = { '🐱': 'CAT', '🐶': 'DOG', '☀️': 'SUN', '🎩': 'HAT', '🚌': 'BUS', '🖊️': 'PEN', '☕': 'CUP', '🐷': 'PIG', '🛏️': 'BED', '🗺️': 'MAP', '🦊': 'FOX', '🦇': 'BAT' };
 const INITIAL = { '🍎': 'A', '⚽': 'B', '🐱': 'C', '🐶': 'D', '🥚': 'E', '🐟': 'F', '🦒': 'G', '🎩': 'H' };
 
 let restore;
@@ -65,7 +65,6 @@ const solve = {
   wordBuilder: ['word-game', (c) => {
     [...WORDS[one(c, 'word-picture').textContent]].forEach((letter) => (
       tap(findAll(c, 'word-tile').find((b) => !b.disabled && b.textContent === letter))));
-    one(c, 'word-check').onclick();
   }],
   traceShapes: ['trace-game', (c) => {
     const shape = /dotted (\w+)!/.exec(one(c, 'cp-prompt').textContent)[1];
@@ -105,6 +104,10 @@ const stumble = {
     const shown = findAll(c, 'pattern-token').map((t) => t.textContent).slice(0, -1);
     const next = PATTERNS.find((p) => shown.every((s, i) => s === p[i]))[shown.length];
     tap(findAll(c, 'pattern-choice').find((b) => b.textContent !== next));
+  },
+  wordBuilder: (c) => {
+    const first = WORDS[one(c, 'word-picture').textContent][0];
+    tap(findAll(c, 'word-tile').find((b) => b.textContent !== first));
   },
 };
 
@@ -220,4 +223,24 @@ test('traceShapes: lifting the finger and pressing the glowing dot resumes the t
   pressAndTrace(0, 10);
   pressAndTrace(10, path.length - 1);
   assert.equal(handle.stop().stars, 1);
+});
+
+test('wordBuilder: a wrong letter keeps the placed letters, and two misses highlight the right tile', () => {
+  const container = makeContainer();
+  GAMES.wordBuilder.play(container, 3, () => {});
+  const word = WORDS[one(container, 'word-picture').textContent];
+  const tile = (letter) => findAll(container, 'word-tile').find((b) => b.textContent === letter);
+  const filled = () => findAll(container, 'word-slot').map((s) => s.textContent).join('');
+  tap(tile(word[0]));
+  assert.equal(filled(), `${word[0]}__`);
+  tap(tile(word[2]));
+  assert.equal(filled(), `${word[0]}__`, 'a wrong letter clears nothing');
+  assert.equal(findAll(container, 'hint').length, 0);
+  tap(tile(word[2]));
+  assert.equal(findAll(container, 'hint').length, 1);
+  assert.equal(one(container, 'hint').textContent, word[1]);
+  tap(tile(word[1]));
+  assert.equal(filled(), `${word.slice(0, 2)}_`);
+  assert.equal(findAll(container, 'hint').length, 0);
+  assert.equal(findAll(container, 'word-reset').length + findAll(container, 'word-check').length, 0);
 });
