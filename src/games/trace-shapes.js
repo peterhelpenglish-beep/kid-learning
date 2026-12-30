@@ -44,6 +44,11 @@ export function getTraceProgress(path,progress,x,y,tolerance=13) {
  }
  return best>=progress?best+1:progress;
 }
+// Pressing near the glowing dot (path[progress]) starts or resumes; returns the progress to continue from, or -1.
+export function pressProgress(path,progress,x,y,radius=16) {
+ const target=path[Math.min(progress,path.length-1)];
+ return distance(target,[x,y])>radius?-1:Math.max(progress,1);
+}
 export function makeRound(level,rng) {
  const max=Math.min(4,1+Math.floor(level/3));
  const shape=SHAPES[randInt(rng,0,max-1)];
@@ -90,8 +95,9 @@ export function play(container,level,onDone,armor='training') {
  canvas.addEventListener('pointerdown',event=>{
   if(busy||tracing||!lock())return;
   const point=toPoint(event);
-  if(distance(point,current.path[0])>16){instruction.textContent='Start at the glowing dot.';return;}
-  tracing=true;pointerId=event.pointerId;progress=1;updateDot(current.path[0]);
+  const next=pressProgress(current.path,progress,point[0],point[1]);
+  if(next<0){instruction.textContent='Press the glowing dot.';return;}
+  tracing=true;pointerId=event.pointerId;progress=next;
   try{canvas.setPointerCapture(pointerId);}catch{}
  });
  canvas.addEventListener('pointermove',event=>{

@@ -203,3 +203,21 @@ Object.keys(stumble).forEach((id) => {
     assert.deepEqual(run(true), { correct: 0, total: 6, stars: 6 });
   });
 });
+
+test('traceShapes: lifting the finger and pressing the glowing dot resumes the trace', () => {
+  const container = makeContainer();
+  const handle = GAMES.traceShapes.play(container, 3, () => {});
+  const shape = /dotted (\w+)!/.exec(one(container, 'cp-prompt').textContent)[1];
+  const canvas = one(container, 'trace-canvas');
+  const at = ([x, y]) => ({ clientX: x, clientY: y });
+  const path = makePath(shape, 36);
+  const pressAndTrace = (from, to) => {
+    canvas.fire('pointerdown', at(path[from]));
+    for (let i = from; i <= to; i += 1) canvas.fire('pointermove', at(path[i]));
+    canvas.fire('pointerup');
+    mock.timers.tick(400);
+  };
+  pressAndTrace(0, 10);
+  pressAndTrace(10, path.length - 1);
+  assert.equal(handle.stop().stars, 1);
+});

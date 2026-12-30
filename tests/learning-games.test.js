@@ -100,3 +100,12 @@ test('trace progress advances only when a finger point reaches the next guide do
  const advanced=traceShapes.getTraceProgress(path,0,path[0][0],path[0][1],3);
  assert.equal(advanced,1);
 });
+
+test('pressing resumes at the glowing dot and restarts at the start dot only from zero',()=>{
+ const path=traceShapes.makePath('square',36);
+ assert.equal(traceShapes.pressProgress(path,0,path[0][0],path[0][1]),1);
+ assert.equal(traceShapes.pressProgress(path,0,path[18][0],path[18][1]),-1);
+ assert.equal(traceShapes.pressProgress(path,12,path[12][0],path[12][1]),12);
+ assert.equal(traceShapes.pressProgress(path,12,path[0][0],path[0][1]),-1);
+ assert.equal(traceShapes.pressProgress(path,35,path[35][0],path[35][1]),35);
+});
