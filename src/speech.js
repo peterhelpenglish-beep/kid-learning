@@ -1,14 +1,54 @@
 let muted = false;
+const PREF_KEY = 'dino.audio.v1';
+let audioSettings = { music: true, sfx: true, voice: true };
+
+function loadAudioSettings() {
+  try {
+    const saved = globalThis.localStorage && JSON.parse(globalThis.localStorage.getItem(PREF_KEY) || 'null');
+    if (saved && typeof saved === 'object') {
+      audioSettings = {
+        music: saved.music !== false,
+        sfx: saved.sfx !== false,
+        voice: saved.voice !== false,
+      };
+    }
+  } catch {
+    // Device storage is optional; defaults remain available.
+  }
+}
+loadAudioSettings();
+
+export function getAudioSettings() {
+  return { ...audioSettings };
+}
+
+export function setAudioSettings(patch = {}) {
+  audioSettings = {
+    music: patch.music === undefined ? audioSettings.music : Boolean(patch.music),
+    sfx: patch.sfx === undefined ? audioSettings.sfx : Boolean(patch.sfx),
+    voice: patch.voice === undefined ? audioSettings.voice : Boolean(patch.voice),
+  };
+  try {
+    globalThis.localStorage && globalThis.localStorage.setItem(PREF_KEY, JSON.stringify(audioSettings));
+  } catch {
+    // Audio preferences still work for this page even if storage is blocked.
+  }
+  if (!audioSettings.music) stopMusic();
+  return getAudioSettings();
+}
 
 export function setMuted(value) {
   muted = Boolean(value);
 }
 
 export function isMuted() {
-  return muted;
+  return muted || !audioSettings.sfx;
 }
 
 let audioCtx = null;
+let musicTimer = null;
+let musicActive = false;
+let musicBar = 0;
 
 export function getAudioContext() {
   try {
@@ -36,7 +76,7 @@ function unlockSpeech() {
     u.volume = 0;
     synth.speak(u);
   } catch {
-    // speech stays optional
+    // Speech stays optional.
   }
 }
 
@@ -51,30 +91,117 @@ export function unlockAudio() {
     src.connect(ctx.destination);
     src.start(0);
   } catch {
-    // the resume above is the part that matters
+    // The resume above is the part that matters.
   }
+}
+
+function playTone(ctx, frequency, start, duration, volume, type = 'sine', detune = 0) {
+  try {
+    const oscillator = ctx.createOscillator();
+    const envelope = ctx.createGain();
+    oscillator.type = type;
+    oscillator.frequency.setValueAtTime(frequency, start);
+    oscillator.detune.setValueAtTime(detune, start);
+    envelope.gain.setValueAtTime(0.0001, start);
+    envelope.gain.exponentialRampToValueAtTime(Math.max(0.0002, volume), start + Math.min(.18, duration * .22));
+    envelope.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+    oscillator.connect(envelope);
+    envelope.connect(ctx.destination);
+    oscillator.start(start);
+    oscillator.stop(start + duration + .04);
+  } catch {
+    // An unsupported audio node should never block play.
+  }
+}
+
+const CHORDS = [
+  [261.63, 329.63, 392.00], // C
+  [196.00, 246.94, 293.66], // G
+  [220.00, 261.63, 329.63], // Am
+  [174.61, 220.00, 261.63], // F
+];
+const MELODY = [
+  [523.25, 659.25, 783.99, 659.25, 587.33, 659.25, 523.25, 392.00],
+  [392.00, 493.88, 587.33, 659.25, 587.33, 493.88, 392.00, 329.63],
+  [440.00, 523.25, 659.25, 783.99, 659.25, 587.33, 523.25, 440.00],
+  [349.23, 440.00, 523.25, 587.33, 523.25, 440.00, 392.00, 349.23],
+];
+
+// A gentle original pentatonic-style loop. It is deliberately quiet under the spoken prompts.
+function scheduleMusicBar() {
+  if (!musicActive || !audioSettings.music) return;
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  const beat = 60 / 92;
+  const barDuration = beat * 4;
+  const start = ctx.currentTime + .08;
+  const chord = CHORDS[musicBar % CHORDS.length];
+  const melody = MELODY[musicBar % MELODY.length];
+
+  chord.forEach((frequency, index) => {
+    playTone(ctx, frequency, start, barDuration * .94, index === 0 ? .009 : .0065, 'sine');
+    if (index === 0) playTone(ctx, frequency / 2, start, barDuration * .82, .006, 'triangle');
+  });
+  melody.forEach((frequency, index) => {
+    const at = start + index * (beat / 2);
+    const duration = beat * .42;
+    playTone(ctx, frequency, at, duration, index % 2 === 0 ? .014 : .010, 'sine');
+    if (index === 0 || index === 4) playTone(ctx, frequency * 2, at, duration * .62, .0028, 'sine');
+  });
+
+  musicBar = (musicBar + 1) % CHORDS.length;
+  musicTimer = globalThis.setTimeout(scheduleMusicBar, Math.max(100, barDuration * 1000 - 90));
+}
+
+export function startMusic() {
+  if (!audioSettings.music || musicActive) return;
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  musicActive = true;
+  scheduleMusicBar();
+}
+
+export function stopMusic() {
+  musicActive = false;
+  if (musicTimer !== null) globalThis.clearTimeout(musicTimer);
+  musicTimer = null;
 }
 
 export function cancelSpeech() {
   try {
     if (globalThis.speechSynthesis) globalThis.speechSynthesis.cancel();
   } catch {
-    // ignore
+    // Ignore platform speech errors.
   }
+}
+
+function chooseEnglishVoice(synth) {
+  let voices = [];
+  try { voices = synth.getVoices ? synth.getVoices() : []; } catch { return null; }
+  const english = voices.filter((voice) => /^en(-|$)/i.test(voice.lang || ''));
+  if (!english.length) return null;
+  const preferred = ['samantha', 'ava', 'aria', 'jenny', 'google us english', 'karen', 'serena'];
+  for (const name of preferred) {
+    const voice = english.find((candidate) => (candidate.name || '').toLowerCase().includes(name));
+    if (voice) return voice;
+  }
+  return english.find((voice) => !voice.localService) || english.find((voice) => /^en-us$/i.test(voice.lang)) || english[0];
 }
 
 export function say(text) {
   const synth = globalThis.speechSynthesis;
   const Utter = globalThis.SpeechSynthesisUtterance;
-  if (muted || !synth || !Utter) return;
+  if (!audioSettings.voice || muted || !synth || !Utter) return;
   try {
     synth.cancel();
-    const u = new Utter(String(text));
-    u.lang = 'en-US';
-    u.rate = 0.85;
-    const voice = (synth.getVoices ? synth.getVoices() : []).find((v) => v.lang === 'en-US');
-    if (voice) u.voice = voice;
-    synth.speak(u);
+    const utterance = new Utter(String(text));
+    utterance.lang = 'en-US';
+    utterance.rate = 0.88;
+    utterance.pitch = 1.08;
+    utterance.volume = 0.9;
+    const voice = chooseEnglishVoice(synth);
+    if (voice) utterance.voice = voice;
+    synth.speak(utterance);
   } catch {
     return;
   }
