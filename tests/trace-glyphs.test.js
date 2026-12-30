@@ -62,6 +62,31 @@ test('known glyphs are written top to bottom and left to right', () => {
   assert.ok(first('d', 1)[1] < last('d', 1)[1], 'd stem goes down');
 });
 
+test('round glyphs end near their start where the loop is meant to close', () => {
+  const gap = (path) => Math.hypot(path[0][0] - path[path.length - 1][0], path[0][1] - path[path.length - 1][1]);
+  ['0', 'O', 'o', '8'].forEach((ch) => assert.ok(gap(glyphs.glyphStrokes(ch)[0]) < 5, `${ch} loop is closed`));
+  assert.ok(gap(glyphs.glyphStrokes('Q')[0]) < 5, 'Q loop is closed');
+  const six = glyphs.glyphStrokes('6')[0];
+  assert.ok(Math.hypot(six[six.length - 1][0] - 27, six[six.length - 1][1] - 68) < 5, '6 loop returns to the stem');
+});
+
+test('the loops of 8 and 9 cover all four quadrants of each ring', () => {
+  const quadrants = (path, [cx, cy, rx, ry]) => {
+    const found = new Set();
+    path.forEach(([x, y]) => {
+      const radius = Math.hypot((x - cx) / rx, (y - cy) / ry);
+      if (radius > 0.85 && radius < 1.15) found.add(`${x >= cx ? 'right' : 'left'}-${y >= cy ? 'lower' : 'upper'}`);
+    });
+    return found.size;
+  };
+  const [eight] = glyphs.glyphStrokes('8');
+  assert.equal(quadrants(eight, [50, 30, 22, 20]), 4, '8 top loop');
+  assert.equal(quadrants(eight, [50, 70, 25, 20]), 4, '8 bottom loop');
+  assert.equal(quadrants(glyphs.glyphStrokes('9')[0], [50, 32, 23, 22]), 4, '9 loop');
+  const nine = glyphs.glyphStrokes('9')[0];
+  assert.ok(nine[0][0] > 60, '9 starts at the right of its loop');
+});
+
 test('level picks the pool: simple, more digits and letters, full set, then lowercase', () => {
   const simple = [...'17LITOC0'];
   assert.deepEqual(glyphs.glyphPool(1).slice().sort(), simple.slice().sort());
@@ -193,5 +218,29 @@ test('lifting the finger keeps progress and pressing the glowing dot resumes', (
     rest.forEach((p) => canvas.fire('pointermove', at(p)));
     canvas.fire('pointerup');
   });
+  assert.equal(handle.stop().stars, 1);
+});
+
+test('a plain tap on the dot of i and j completes that very short stroke', () => {
+  for (const ch of 'ij') {
+    const strokes = glyphs.glyphStrokes(ch);
+    const dot = strokes[strokes.length - 1];
+    assert.ok(glyphs.isTapStroke(dot), `${ch} dot is a tap stroke`);
+    assert.ok(!glyphs.isTapStroke(strokes[0]), `${ch} stem is not`);
+  }
+  const container = makeContainer();
+  const pool = glyphs.glyphPool(7);
+  mock.method(Math, 'random', () => (pool.indexOf('i') + 0.5) / pool.length);
+  let handle;
+  try { handle = glyphs.play(container, 7, () => {}); } finally { Math.random.mock.restore(); }
+  assert.match(one(container, 'cp-prompt').textContent, /i$/);
+  const [stem, dot] = glyphs.glyphStrokes('i');
+  const canvas = one(container, 'trace-canvas');
+  canvas.fire('pointerdown', at(stem[0]));
+  stem.forEach((p) => canvas.fire('pointermove', at(p)));
+  canvas.fire('pointerup');
+  mock.timers.tick(400);
+  canvas.fire('pointerdown', at(dot[0]));
+  canvas.fire('pointerup');
   assert.equal(handle.stop().stars, 1);
 });

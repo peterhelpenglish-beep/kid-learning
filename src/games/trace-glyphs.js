@@ -23,8 +23,8 @@ const GLYPHS={
  5:[S(L(32,10,28,46),A(47,66,26,24,-130,150)),L(32,10,74,10)],
  6:[S(L(66,12,48,24,32,44,27,68),A(50,68,23,22,180,-180))],
  7:[L(22,12,78,12,40,90)],
- 8:[S(A(50,30,22,20,-30,-270),A(50,70,25,20,-90,270))],
- 9:[S(A(50,32,23,22,-90,-360),L(73,32,71,58,58,80,36,90))],
+ 8:[S(A(50,30,22,20,-30,-270),A(50,70,25,20,-90,270),A(50,30,22,20,90,-30))],
+ 9:[S(A(50,32,23,22,0,-360),L(73,32,71,58,58,80,36,90))],
  A:[L(50,10,20,90),L(50,10,80,90),L(33,58,67,58)],
  B:[stem(26,10,90),S(L(26,10,50,10),A(50,30,24,20,-90,90),L(26,50)),S(L(26,50,52,50),A(52,70,26,20,-90,90),L(26,90))],
  C:[A(54,50,30,40,-40,-320)],
@@ -103,6 +103,13 @@ export function strokeMarker(path) {
  const at=(along,side=0)=>[start[0]+ux*along-uy*side,start[1]+uy*along+ux*side];
  return{start,arrow:[at(14),at(8,3.5),at(8,-3.5)]};
 }
+const TAP_LENGTH=12;
+// A dot (the top of i and j) is too short to drag along, so pressing it counts as tracing it.
+export function isTapStroke(path) {
+ let length=0;
+ for(let i=1;i<path.length;i++)length+=Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]);
+ return length<TAP_LENGTH;
+}
 export function glyphPool(level) {
  if(level>=7)return[...DIGITS,...CAPITALS,...SMALL];
  if(level>=6)return[...DIGITS,...CAPITALS];
@@ -160,6 +167,9 @@ export function play(container,level,onDone,armor='training') {
   instruction.textContent='Good! Now start at the next glowing dot.';
   life.say(instruction.textContent);
  }
+ function finishStroke() {
+  if(strokeIndex<current.strokes.length-1)nextStroke();else completeTrace();
+ }
  function startRound() {
   current=makeRound(tracker.level(),Math.random,seen);seen.push(current.char);
   busy=false;tracing=false;progress=0;pointerId=null;strokeIndex=0;
@@ -174,6 +184,7 @@ export function play(container,level,onDone,armor='training') {
   const point=toPoint(event);
   const next=pressProgress(path(),progress,point[0],point[1]);
   if(next<0){instruction.textContent='Press the glowing dot.';return;}
+  if(isTapStroke(path())){finishStroke();return;}
   tracing=true;pointerId=event.pointerId;progress=next;
   try{canvas.setPointerCapture(pointerId);}catch{}
  });
@@ -184,7 +195,7 @@ export function play(container,level,onDone,armor='training') {
   updateDot(p[Math.min(progress,p.length-1)]);
   instruction.textContent=`Follow the line... ${Math.round(progress/p.length*100)}%`;
   if(progress<p.length-1)return;
-  if(strokeIndex<current.strokes.length-1)nextStroke();else completeTrace();
+  finishStroke();
  });
  canvas.addEventListener('pointerup',event=>{
   if(!tracing||event.pointerId!==pointerId)return;
