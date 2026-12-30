@@ -46,11 +46,13 @@ export function worldForSessions(sessions) {
   return WORLDS[Math.min(3,Math.floor(completed/15))];
 }
 export function planSession(state) {
-  const n=Number(state&&state.sessions), world=Math.min(3,Math.floor(Math.max(0,n||0)/15));
+  const raw=Number(state&&state.sessions);
+  const sessions=Number.isFinite(raw)?Math.max(0,Math.floor(raw)):0;
+  const world=Math.min(3,Math.floor(sessions/15));
   const games=WORLD_GAMES[world];
-  const cycle=Math.floor(Math.max(0,n||0)/2);
+  const cycle=Math.floor(sessions/2);
   const offset=(cycle*3)%games.length;
-  return [games[offset%games.length],games[(offset+1)%games.length],games[(offset+2)%games.length]];
+  return [games[offset],games[(offset+1)%games.length],games[(offset+2)%games.length]];
 }
 export function isLocked(state,isoDate){return Boolean(state&&state.lastSessionDate&&state.lastSessionDate===isoDate)}
 export { isoDateLocal };
