@@ -45,10 +45,12 @@ const solve = {
     while (one(c, 'cp-tray')) tap(one(c, 'cp-tray'));
   }],
   feedx: ['feedx', (c) => {
-    const answer = one(c, 'fx-sum').textContent.split('+').reduce((t, x) => t + Number(x), 0);
-    const token = findAll(c, 'token').find((t) => Number(t.dataset.value) === answer);
-    token.fire('pointerdown');
-    tap(token, 'pointerup');
+    const missing = /^(\d+) is (\d+) and/.exec(one(c, 'fx-prompt').textContent);
+    const value = missing
+      ? Number(missing[1]) - Number(missing[2])
+      : findAll(c, 'block-stack').reduce((t, s) => t + Number(s.dataset.count), 0);
+    if (one(c, 'fx-join')) tap(one(c, 'fx-join'));
+    tap(findAll(c, 'fx-token').find((t) => Number(t.dataset.value) === value));
   }],
   memory: ['memory-game', (c) => {
     const cards = findAll(c, 'memory-card');

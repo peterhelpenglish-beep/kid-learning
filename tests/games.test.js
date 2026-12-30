@@ -106,6 +106,23 @@ test('Feed X level 1 has b = 0 and higher levels use b > 0', () => {
   assert.ok(sawB);
 });
 
+test('Feed X missing-part rounds start at level 5 on odd rounds only, with a known part to start from', () => {
+  LEVELS.forEach((level) => {
+    const rng = seeded(level + 500);
+    for (let index = 0; index < 8; index += 1) {
+      for (let i = 0; i < 100; i += 1) {
+        const r = feedx.makeRound(level, rng, index);
+        const missing = level >= 5 && index % 2 === 1;
+        assert.equal(r.mode, missing ? 'missing' : 'join', `level ${level} round ${index}`);
+        assert.equal(r.a + r.b, r.answer);
+        assert.ok(r.answer <= feedx.maxSum(level) && r.a >= 1 && r.b >= 0);
+        assert.equal(r.target, missing ? r.b : r.answer);
+        if (missing) assert.ok(r.b >= 1, 'the missing part is at least one');
+      }
+    }
+  });
+});
+
 test('Feed X choices contain the answer once, are distinct and within 1..10', () => {
   const rng = seeded(5);
   for (let answer = 1; answer <= 10; answer += 1) {

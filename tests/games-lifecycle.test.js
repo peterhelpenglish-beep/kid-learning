@@ -37,12 +37,28 @@ function buildNumber(container) {
   return prompt;
 }
 
+const fxPrompt = (container) => findAll(container, 'fx-prompt')[0].textContent;
+const fxToken = (container, value) => findAll(container, 'fx-token').find((t) => Number(t.dataset.value) === value);
+const stackCounts = (container) => findAll(container, 'block-stack').map((s) => Number(s.dataset.count));
+
+// The numeral that answers the current Join the blocks round, whichever kind it is.
+function feedAnswer(container) {
+  const prompt = fxPrompt(container);
+  const missing = /^(\d+) is (\d+) and/.exec(prompt);
+  if (missing) return Number(missing[1]) - Number(missing[2]);
+  return stackCounts(container).reduce((t, n) => t + n, 0);
+}
+
 function tapAnswer(container) {
-  const sum = findAll(container, 'fx-sum')[0];
-  const answer = sum.textContent.split('+').reduce((t, x) => t + Number(x), 0);
-  const token = findAll(container, 'token').find((t) => Number(t.dataset.value) === answer);
-  token.fire('pointerdown');
-  token.fire('pointerup');
+  const answer = feedAnswer(container);
+  const join = findAll(container, 'fx-join')[0];
+  if (join) {
+    join.fire('click');
+    mock.timers.tick(400);
+  }
+  const token = fxToken(container, answer);
+  token.fire('click');
+  mock.timers.tick(400);
   return token;
 }
 
@@ -93,26 +109,169 @@ test('Feed X stop() prevents the next round, onDone and speech', () => {
   const handle = feedx.play(container, 1, () => { done += 1; });
   tapAnswer(container);
   const spokenBefore = spoken.length;
-  const sum = findAll(container, 'fx-sum')[0];
+  const prompt = findAll(container, 'fx-prompt')[0];
+  const before = prompt.textContent;
   const result = handle.stop();
   assert.equal(result.stars, 1);
   assert.equal(result.total, 1);
   mock.timers.tick(5000);
   assert.equal(done, 0);
-  assert.equal(findAll(container, 'fx-sum')[0], sum);
+  assert.equal(prompt.textContent, before);
   assert.equal(spoken.length, spokenBefore);
 });
 
-test('Feed X resets the drag when pointer capture is lost', () => {
+test('Feed X finishes once with all stars when played through', () => {
+  const container = makeContainer();
+  const results = [];
+  feedx.play(container, 6, (r) => results.push(r));
+  for (let i = 0; i < 6; i += 1) {
+    tapAnswer(container);
+    mock.timers.tick(1600);
+  }
+  assert.equal(results.length, 1);
+  assert.deepEqual(results[0], { correct: 6, total: 6, stars: 6 });
+});
+
+// Level 2 with the highest random draw is always "4 and 1".
+function startJoin() {
+  mock.method(Math, 'random', () => 0.99);
+  try {
+    const container = makeContainer();
+    const handle = feedx.play(container, 2, () => {});
+    return { container, handle };
+  } finally {
+    Math.random.mock.restore();
+  }
+}
+
+test('Feed X: two stacks are shown first; Join merges them with the count aloud, then numerals appear', () => {
+  const { container } = startJoin();
+  assert.equal(fxPrompt(container), '4 and 1, how many?');
+  assert.deepEqual(stackCounts(container), [4, 1]);
+  assert.equal(findAll(container, 'fx-token').length, 0);
+  assert.equal(findAll(container, 'fx-split').length, 0);
+  spoken.length = 0;
+  findAll(container, 'fx-join')[0].fire('click');
+  mock.timers.tick(400);
+  assert.deepEqual(stackCounts(container), [5]);
+  assert.equal(findAll(container, 'block-numeral').length, 0, 'the total is not printed before the child answers');
+  assert.equal(spoken[0], 'one, two, three, four, five');
+  assert.equal(findAll(container, 'fx-token').length, 3);
+  assert.ok(fxToken(container, 5));
+  assert.equal(findAll(container, 'fx-join').length, 0);
+});
+
+test('Feed X: Split shows the two parts again and Join merges them again, without ending the round', () => {
+  const { container, handle } = startJoin();
+  findAll(container, 'fx-join')[0].fire('click');
+  mock.timers.tick(400);
+  findAll(container, 'fx-split')[0].fire('click');
+  mock.timers.tick(400);
+  assert.deepEqual(stackCounts(container), [4, 1]);
+  assert.equal(findAll(container, 'fx-token').length, 3);
+  assert.equal(findAll(container, 'fx-split').length, 0);
+  findAll(container, 'fx-join')[0].fire('click');
+  mock.timers.tick(400);
+  assert.deepEqual(stackCounts(container), [5]);
+  assert.deepEqual(handle.stop(), { correct: 0, total: 0, stars: 0 });
+});
+
+test('Feed X: the right numeral scores first try; the next round is a fresh prompt', () => {
+  const { container, handle } = startJoin();
+  const token = tapAnswer(container);
+  assert.ok(token.classList.contains('correct'));
+  assert.ok(spoken.some((t) => /^four and one make five/.test(t)));
+  assert.deepEqual(handle.stop(), { correct: 1, total: 1, stars: 1 });
+});
+
+test('Feed X: two misses highlight the right numeral; the star stays and correct drops', () => {
+  const { container, handle } = startJoin();
+  findAll(container, 'fx-join')[0].fire('click');
+  mock.timers.tick(400);
+  const wrong = findAll(container, 'fx-token').find((t) => Number(t.dataset.value) !== 5);
+  wrong.fire('click');
+  mock.timers.tick(400);
+  assert.equal(findAll(container, 'hint').length, 0);
+  assert.ok(spoken.some((t) => /^Try again/.test(t)));
+  wrong.fire('click');
+  mock.timers.tick(400);
+  assert.equal(findAll(container, 'hint').length, 1);
+  assert.equal(findAll(container, 'hint')[0].dataset.value, '5');
+  fxToken(container, 5).fire('click');
+  mock.timers.tick(400);
+  assert.deepEqual(handle.stop(), { correct: 0, total: 1, stars: 1 });
+});
+
+test('Feed X level 1 shows a single stack with numerals at once and no Join', () => {
   const container = makeContainer();
   feedx.play(container, 1, () => {});
-  const token = findAll(container, 'token')[0];
-  token.fire('pointerdown', { clientX: 0, clientY: 0 });
-  token.fire('pointermove', { clientX: 60, clientY: 60 });
-  assert.ok(token.classList.contains('dragging'));
-  token.fire('lostpointercapture');
-  assert.equal(token.classList.contains('dragging'), false);
-  assert.equal(token.style.transform, '');
+  assert.match(fxPrompt(container), /^How many blocks\?$/);
+  assert.equal(stackCounts(container).length, 1);
+  assert.equal(findAll(container, 'fx-join').length, 0);
+  assert.equal(findAll(container, 'fx-token').length, 3);
+  assert.ok(fxToken(container, stackCounts(container)[0]));
+});
+
+test('Feed X never asks for a missing part below level 5; from level 5 every second round does', () => {
+  [1, 2, 3, 4].forEach((level) => {
+    const container = makeContainer();
+    feedx.play(container, level, () => {});
+    assert.doesNotMatch(fxPrompt(container), /\.\.\.\?/);
+    tapAnswer(container);
+    mock.timers.tick(1600);
+    assert.doesNotMatch(fxPrompt(container), /\.\.\.\?/, 'the second round is still a join at levels below 5');
+  });
+  const container = makeContainer();
+  feedx.play(container, 5, () => {});
+  for (let i = 0; i < 6; i += 1) {
+    assert.equal(/^\d+ is \d+ and \.\.\.\?$/.test(fxPrompt(container)), i % 2 === 1, `round ${i}`);
+    tapAnswer(container);
+    mock.timers.tick(1600);
+  }
+});
+
+test('Feed X: a missing-part round shows the known part and a ? cover, takes the part by numeral and reveals it', () => {
+  const container = makeContainer();
+  const handle = feedx.play(container, 5, () => {});
+  tapAnswer(container);
+  mock.timers.tick(1600);
+  const [, whole, known] = /^(\d+) is (\d+) and/.exec(fxPrompt(container)).map(Number);
+  assert.deepEqual(stackCounts(container), [known]);
+  assert.equal(findAll(container, 'fx-cover').length, 1);
+  assert.equal(findAll(container, 'fx-join').length, 0);
+  assert.equal(findAll(container, 'fx-token').length, 3);
+  spoken.length = 0;
+  const missing = whole - known;
+  assert.ok(fxToken(container, missing));
+  fxToken(container, missing).fire('click');
+  mock.timers.tick(400);
+  assert.equal(findAll(container, 'fx-cover').length, 0);
+  assert.deepEqual(stackCounts(container), [known, missing]);
+  assert.ok(spoken.some((t) => /make/.test(t)));
+  assert.deepEqual(handle.stop(), { correct: 2, total: 2, stars: 2 });
+});
+
+test('Feed X: two misses on a missing-part round highlight the missing numeral', () => {
+  const container = makeContainer();
+  feedx.play(container, 5, () => {});
+  tapAnswer(container);
+  mock.timers.tick(1600);
+  const missing = feedAnswer(container);
+  const wrong = findAll(container, 'fx-token').find((t) => Number(t.dataset.value) !== missing);
+  wrong.fire('click');
+  mock.timers.tick(400);
+  wrong.fire('click');
+  mock.timers.tick(400);
+  assert.equal(findAll(container, 'hint')[0].dataset.value, String(missing));
+});
+
+test('Feed X stop() during the settle pause cancels the next round', () => {
+  const { container, handle } = startJoin();
+  tapAnswer(container);
+  handle.stop();
+  const prompt = fxPrompt(container);
+  mock.timers.tick(5000);
+  assert.equal(fxPrompt(container), prompt);
 });
 
 test('both games show the robot in the given armor and default to training', () => {

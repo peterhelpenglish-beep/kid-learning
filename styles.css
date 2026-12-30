@@ -293,14 +293,7 @@ button:focus-visible { outline: 4px solid #ffbd45; outline-offset: 4px; }
   box-shadow:0 6px 0 #b7d3a9,0 10px 18px rgba(48,91,62,.11),inset 0 2px 0 #fff;
   touch-action:none; position:relative; transition:transform .15s ease,opacity .25s ease;
 }
-.token-fruit,.token-value { display:block; line-height:1.1; }
-.token-fruit { font-size:.75em; }
-.token-value { font-size:.9em; }
 .token:active { transform:translateY(3px) scale(.96); }
-.token.tried { opacity:.58; filter:grayscale(.5); }
-.token.hint { box-shadow:0 0 0 5px #ffe18a,0 6px 0 #b7d3a9; }
-.token.dragging { z-index:10; transition:none; }
-.token.eaten { opacity:0; transform:scale(.5) rotate(14deg); transition:opacity .3s ease,transform .3s ease; }
 .hold-target { -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
 .robot-big { width:min(250px,38vh); height:min(300px,43vh); }
 .robot-small { width:min(120px,16vh); height:min(145px,20vh); cursor:pointer; }
