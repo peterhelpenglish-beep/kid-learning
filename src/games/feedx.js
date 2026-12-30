@@ -75,7 +75,7 @@ export function play(container, level, onDone, armor = 'training') {
     prompt.append(sum, cellRow);
     tray.innerHTML = '';
     tokens = [];
-    life.say(b > 0 ? `Feed X ${numberWord(a)} plus ${numberWord(b)}` : `Feed X ${numberWord(a)}`);
+    life.say(b > 0 ? `Feed Dino ${numberWord(a)} plus ${numberWord(b)}` : `Feed Dino ${numberWord(a)}`);
 
     function submit(token, value) {
       if (done || life.finished || !tryTap()) return;
