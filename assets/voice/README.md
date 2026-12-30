@@ -1,11 +1,11 @@
-# Dino voice assets
+# Dino character voice
 
-## Dino greeting
-- Source file: user-uploaded `Dino Greeting Sample.mp3` (approved sample; packaging for the app is still pending)
-- Voice: Cassidy, HeyGen Voice (English US, expressive)
-- Source: user-provided approved Dino Greeting Sample
-- Script: “Hello, little explorer! I'm Dino. Are you ready for a tiny adventure? Let's discover, learn, and have fun together!”
-- Use: tap-to-play greeting in the app. The browser/device speech engine remains a fallback for other game prompts until additional character lines are approved and recorded.
-- Original upload: mono MP3; duration approximately 9.2 seconds. The original is retained in the conversation upload.
+The user-approved Cassidy greeting sample has been prepared as an optimized mono MP3 in the companion asset pack. It is **not yet committed as a binary file in this branch**.
 
-This is generated voice audio, not a CC0 asset. Use is subject to the applicable HeyGen account terms and the user's rights to the generated file.
+- Voice: Cassidy, English (US), warm and expressive.
+- Source: user-provided approved HeyGen-generated greeting sample.
+- Duration: approximately 9.2 seconds.
+- Intended repository path: `assets/voice/dino-greeting-cassidy.mp3`.
+- This generated voice is not CC0. Its use is subject to the applicable HeyGen terms and the user's rights to the generated file.
+
+Additional Cassidy voice lines are scripted but not generated because the connected HeyGen workspace reported insufficient speech allowance. Until those lines are available, use the Cassidy greeting where appropriate and keep the best available device English voice as a fallback for game-specific prompts. Do not silently substitute another character voice.
