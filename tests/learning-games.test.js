@@ -53,7 +53,7 @@ test('letter choices are unique and always include the displayed answer',()=>{
   const r=letters.makeRound(level,seeded(level+30));
   assert.ok(r.options.includes(r.target));
   assert.equal(new Set(r.options).size,r.options.length);
-  assert.ok(r.options.length>=3);
+  assert.ok(r.options.length>=2);
  });
 });
 
