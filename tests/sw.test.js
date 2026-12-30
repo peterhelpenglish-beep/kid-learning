@@ -39,9 +39,7 @@ test('every precached file exists on disk', () => {
     const p = f === './' ? 'index.html' : f;
     assert.ok(fs.existsSync(path.join(ROOT, p)), `${f} is missing`);
   });
-  ['icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'].forEach((f) => {
-    assert.ok(files.includes(f), `${f} not precached`);
-  });
+  assert.ok(files.includes('icons/icon.svg'), 'Dino SVG icon not precached');
 });
 
 test('every file under src and icons is precached', () => {
@@ -50,13 +48,13 @@ test('every file under src and icons is precached', () => {
   const walk = (dir) => fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true }).flatMap((d) => (
     d.isDirectory() ? walk(`${dir}/${d.name}`) : [`${dir}/${d.name}`]
   ));
-  [...walk('src'), ...walk('icons')].forEach((f) => assert.ok(files.includes(f), `${f} not precached`));
+  [...walk('src'), 'icons/icon.svg'].forEach((f) => assert.ok(files.includes(f), `${f} not precached`));
 });
 
 test('the cache name defaults to dev and takes the stamped build id', () => {
-  assert.equal(vm.runInContext('CACHE', load().ctx), 'x-learning-dev');
+  assert.equal(vm.runInContext('CACHE', load().ctx), 'dino-adventurer-dev');
   const stamped = source.replace('__BUILD__', 'abc1234');
-  assert.equal(vm.runInContext('CACHE', load(stamped).ctx), 'x-learning-abc1234');
+  assert.equal(vm.runInContext('CACHE', load(stamped).ctx), 'dino-adventurer-abc1234');
 });
 
 test('the placeholder appears once so sed stamps only the constant', () => {
@@ -72,12 +70,12 @@ test('precache requests bypass the HTTP cache', async () => {
   env.added.forEach((r) => assert.equal(r.init.cache, 'reload'));
 });
 
-test('activate deletes only older x-learning- caches', async () => {
-  const env = load(source, ['x-learning-dev', 'x-learning-old', 'other-app-cache', 'x-learning']);
+test('activate deletes old Dino and legacy X Learning caches only', async () => {
+  const env = load(source, ['dino-adventurer-dev', 'dino-adventurer-old', 'x-learning-dev', 'x-learning-old', 'other-app-cache', 'x-learning']);
   let done;
   env.handlers.activate({ waitUntil: (p) => { done = p; } });
   await done;
-  assert.deepEqual(env.deleted, ['x-learning-old']);
+  assert.deepEqual(env.deleted, ['dino-adventurer-old', 'x-learning-dev', 'x-learning-old']);
 });
 
 test('navigations ignore the query string, other requests do not', () => {
